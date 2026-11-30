@@ -3,6 +3,7 @@
 import streamlit as st
 
 from company_assistant.api import EMPLOYEES
+from company_assistant.connectors import load_github_source
 from company_assistant.models import Answer
 from company_assistant.service import answer_with_baseline
 
@@ -20,8 +21,13 @@ def render_answer(answer: Answer) -> None:
                     if citation.occurred_at
                     else "No date"
                 )
+                title = (
+                    f"[{citation.title}]({citation.url})"
+                    if citation.url
+                    else citation.title
+                )
                 st.markdown(
-                    f"- **{citation.source_id}** - {citation.title} "
+                    f"- **{citation.source_id}** - {title} "
                     f"(`{citation.source_type}`, {date})"
                 )
     with st.expander("Execution trace"):
@@ -50,6 +56,15 @@ with st.sidebar:
         "The starter uses lexical retrieval and does not call a model. "
         "Replace this baseline with your evaluated tool-using agent."
     )
+    _, github_status = load_github_source()
+    github_message = (
+        f"**GitHub: {github_status.mode}**  \n{github_status.detail}  \n"
+        f"Checked {github_status.checked_at:%H:%M:%S} UTC"
+    )
+    if github_status.mode == "live":
+        st.success(github_message)
+    else:
+        st.warning(github_message)
 
 if "messages" not in st.session_state:
     st.session_state.messages = []

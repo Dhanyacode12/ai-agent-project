@@ -78,7 +78,7 @@ Run on 2026-11-30 with `answer_with_baseline` and `lexical_search` over all 15 l
 
 ## Product and Operational Evidence
 
-- **Live GitHub connector and fallback:**
+- **Live GitHub connector and fallback:** (Phase 4, 2026-11-30) Live mode loaded 3 issues from `Dhanyacode12/northstar-atlas-demo`; Maya's answer cited `GH-LIVE-Dhanyacode12/northstar-atlas-demo#2` with a link to GitHub. With an unreachable repository the status was `fallback` and only the 3 local issues were used. Rate limit, 404, 502, network error and malformed records all fall back in `tests/test_github_live.py` (15 tests, no network). People Operations receives no live issues.
 - **Changed record reflected in the index:**
 - **Deleted record removed from the index:**
 - **Approved action:**

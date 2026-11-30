@@ -66,6 +66,7 @@ class Citation(BaseModel):
     source_type: str
     source_path: str
     occurred_at: datetime | None = None
+    url: str | None = None  # opens the original source when one exists (live GitHub)
 
 
 class ActionProposal(BaseModel):

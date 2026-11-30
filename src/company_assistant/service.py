@@ -3,7 +3,7 @@
 from pathlib import Path
 from textwrap import shorten
 
-from company_assistant.connectors import load_all_documents
+from company_assistant.connectors import load_all_documents_with_status
 from company_assistant.models import Answer, Citation, EmployeeContext
 from company_assistant.retrieval import lexical_search
 
@@ -13,6 +13,10 @@ def _excerpt(content: str, width: int = 240) -> str:
 
     normalized = " ".join(content.split())
     return shorten(normalized, width=width, placeholder="...")
+
+
+def _optional_str(value: object) -> str | None:
+    return str(value) if value else None
 
 
 def answer_with_baseline(
@@ -26,13 +30,19 @@ def answer_with_baseline(
     tool-using agent. Keeping it runnable provides a comparison point.
     """
 
-    documents = load_all_documents(data_root)
+    documents, github_status = load_all_documents_with_status(data_root)
+    github_line = f"GitHub source: {github_status.mode} - {github_status.detail}"
     results = lexical_search(question, documents, employee)
     if not results:
         return Answer(
             status="insufficient_evidence",
             text="I could not find permitted evidence for this question.",
-            trace=["Loaded local exports", "Applied role filter", "Ran lexical search"],
+            trace=[
+                "Loaded local exports",
+                github_line,
+                "Applied role filter",
+                "Ran lexical search",
+            ],
         )
 
     evidence_lines = [
@@ -46,6 +56,7 @@ def answer_with_baseline(
             source_type=result.document.source_type,
             source_path=result.document.source_path,
             occurred_at=result.document.occurred_at,
+            url=_optional_str(result.document.metadata.get("url")),
         )
         for result in results
     ]
@@ -55,6 +66,7 @@ def answer_with_baseline(
         citations=citations,
         trace=[
             "Loaded local exports",
+            github_line,
             f"Applied role filter for {employee.role}",
             f"Returned {len(results)} lexical results",
             "No language model or agent was used",

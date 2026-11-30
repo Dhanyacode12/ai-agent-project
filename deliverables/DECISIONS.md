@@ -38,3 +38,16 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Decision and owner:** Option A, decided by Dhanya Rajendran. Option B was rejected: a prompt is only an instruction and can be overridden (for example by SLACK-ATLAS-103), and anything retrieved could also leak through logs and traces.
 - **Consequences or follow-up:** Semantic search must apply the same role filter inside Qdrant, and the SQLite tools must check the role too.
 - **Status:** Accepted
+
+### Decision: Live GitHub source with a visible local fallback
+
+- **Phase:** 4 – Connect one live GitHub repository
+- **Context:** The product needs one live, read-only source. The public repository `Dhanyacode12/northstar-atlas-demo` (3 issues) is safe for anyone to read. Its issues differ from the local export (GH-131/142/149), which the evaluation cases depend on.
+- **Options considered:** (1) HTTP client: `httpx` vs `requests` vs built-in `urllib`. (2) Live issues *replace* the local export vs are *added* to it. (3) Fetch on every question vs cache for 5 minutes.
+- **Coding-agent contribution:** Claude Code wrote `connectors/github_live.py`, 15 offline tests with fake HTTP responses (`tests/test_github_live.py`), the GitHub status in the trace and sidebar, and clickable citation URLs.
+- **Evidence reviewed:** Live run loaded 3 issues; a missing repository produced `fallback` with only the 3 local issues; Maya's question about the Acme Freight account page cited `GH-LIVE-Dhanyacode12/northstar-atlas-demo#2` with its GitHub URL; Priya received no live issues. All 26 tests pass.
+- **Decision and owner:** Decided by Dhanya Rajendran. `httpx` (already installed, timeouts, easy fake responses), live issues *added* to the local export, 5-minute cache (30 seconds after a failure). Stable ID `GH-LIVE-<owner>/<repo>#<number>` does not change when a title changes. Live issues get roles from the access matrix (CS, Engineering, Finance), not from API access. Only GET requests; pull requests are skipped; at most 5 pages of 50 issues, otherwise the live load fails into fallback instead of loading a partial list.
+- **Rate-limit and token boundary:** Without a token GitHub allows 60 requests per hour per IP; the cache keeps the demo far below that. A token is only needed for a private repository; it lives in `.env`, is sent only in the HTTP header, and never appears in documents, status messages, traces or prompts (tested).
+- **Consequences or follow-up:** Any API error (rate limit, 404, 5xx, network, malformed issue) gives the status `fallback` and the local export only; the system never claims live freshness. ACCESS_MATRIX.md updated from "replaced by" to "added to". Phase 5 must index live issues with their `updated_at` and remove issues that disappear.
+- **Status:** Accepted
+
