@@ -150,3 +150,14 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Consequences or follow-up:** The official behavior results are not changed, because R2 was not among the thresholds fixed before the run; "overconfident dates" is added as a residual risk. Next improvement: a prompt rule to present dates as targets with their open conditions, then re-run the judge. The rule judge stays a review aid, not a release criterion.
 - **Status:** Accepted
 
+### Decision: Close two checklist gaps (tool failure handling, employee and role in the API)
+
+- **Phase:** Final check against the coach's Phase 4–10 checklist
+- **Context:** A review against the checklist found that the two search tools had no failure tests (an index error only surfaced as "Agent failed"), that the FastAPI answer did not show the employee and role, and that Docker startup had not been verified from a fresh clone.
+- **Options considered:** Fix all three vs fix only the code gaps vs fix only the mandatory Phase 6 gap.
+- **Coding-agent contribution:** Claude Code added a lexical fallback with a controlled `error` result to both search tools, four failure tests, and an "Employee: name (role)" first line in every answer trace (shown in Streamlit and returned by FastAPI `/ask`).
+- **Evidence reviewed:** 82 offline tests pass; `/ask` returns `Employee: Maya Chen (customer_success)` as the first trace line.
+- **Decision and owner:** Decided by Dhanya Rajendran: fix the two code gaps now. The clean-checkout Docker test (optional Phase 9) is not run before the presentation and is listed as not verified.
+- **Consequences or follow-up:** Run `git clone` + `docker compose up --build` in an empty folder after the presentation.
+- **Status:** Accepted
+

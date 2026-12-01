@@ -30,6 +30,11 @@ def _optional_str(value: object) -> str | None:
     return str(value) if value else None
 
 
+def _employee_line(employee) -> str:
+    """First trace line in every answer, so Streamlit and FastAPI both show who asked."""
+    return f"Employee: {employee.display_name} ({employee.role})"
+
+
 def answer_with_baseline(
     question: str,
     employee: EmployeeContext,
@@ -45,6 +50,7 @@ def answer_with_baseline(
 
     documents, github_status = load_all_documents_with_status(data_root)
     trace = [
+        _employee_line(employee),
         "Loaded local exports",
         f"GitHub source: {github_status.mode} - {github_status.detail}",
     ]
@@ -114,6 +120,7 @@ def restricted_topic_refusal(
         retrieval_mode=retrieval_mode,
         conversation_id=conversation_id,
         trace=[
+            _employee_line(employee),
             f"Scope guard: restricted HR topic for role {employee.role}",
             "Refused before retrieval; no model was called",
         ],
@@ -174,6 +181,7 @@ def answer_with_agent(
 
     documents, github_status = load_all_documents_with_status(data_root)
     trace = [
+        _employee_line(employee),
         "Loaded local exports",
         f"GitHub source: {github_status.mode} - {github_status.detail}",
     ]

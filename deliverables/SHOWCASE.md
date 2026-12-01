@@ -32,7 +32,7 @@ Evidence-based demonstration of the Northstar internal assistant. Limitations ar
 - Streamlit **Evaluation** page: threshold table, layer charts, unresolved failures, case explorer (e.g. EVAL-005, EVAL-010, PARA-3).
 - FastAPI docs at `http://localhost:8000/docs`: `/status`, `/health`, the separate approval endpoints.
 - `deliverables/EVALUATION_REPORT.md` (thresholds fixed before the run, threshold check, failure analysis), `deliverables/DECISIONS.md`, `deliverables/ACCESS_MATRIX.md`.
-- Tests: `uv run python -m unittest discover -s tests` (78 offline tests: permissions, connector, index lifecycle, tools, approval, agent contract, API).
+- Tests: `uv run python -m unittest discover -s tests` (82 offline tests: permissions, connector, index lifecycle, tools with normal / denied / empty / failure inputs, approval, agent contract, API).
 
 ## Known Limitations
 
@@ -42,6 +42,7 @@ Evidence-based demonstration of the Northstar internal assistant. Limitations ar
 - The free Groq model returns unparseable output on roughly 10–20% of questions (controlled error, one retry); free limits are 8,000 tokens per minute and 200,000 per day (about 50 agent questions per day).
 - Usefulness is not yet measured (only 2 ratings so far).
 - Identity is a fictional profile selector or an `employee_id` field: impersonation, not authentication.
+- Docker startup was verified from the working folder, not yet from a fresh clone of the repository.
 - Evaluation covers 18 questions with one run per variant; results vary between runs.
 - Execution of the approved action is simulated (local outbox), not a real GitHub issue.
 

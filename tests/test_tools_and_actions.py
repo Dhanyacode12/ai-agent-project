@@ -3,11 +3,13 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from company_assistant import actions
 from company_assistant.api import EMPLOYEES
 from company_assistant.connectors import load_all_documents
 from company_assistant.indexing import sync
+from company_assistant.tools import company_tools
 from company_assistant.tools.company_tools import (
     AgentContext,
     run_get_project_status,
@@ -46,6 +48,20 @@ class ToolTestCase(unittest.TestCase):
         )
 
 
+REAL_SEARCH = company_tools.search
+
+
+def broken_index(query, documents, employee, mode, **kwargs):
+    """Semantic/hybrid fail like a corrupt index; lexical still works."""
+    if mode != "lexical":
+        raise RuntimeError("index unavailable")
+    return REAL_SEARCH(query, documents, employee, mode, **kwargs)
+
+
+def all_search_down(*args, **kwargs):
+    raise RuntimeError("search unavailable")
+
+
 class KnowledgeSearchTests(ToolTestCase):
     def test_normal(self):
         result = run_search_company_knowledge(self.ctx("maya"), "refund approval threshold")
@@ -64,6 +80,20 @@ class KnowledgeSearchTests(ToolTestCase):
         result = run_search_company_knowledge(self.ctx("leo"), "duplicate reconciliation")
         self.assertFalse([s for s in result.source_ids if s.startswith("GH-")])
 
+    def test_failure_index_falls_back_to_lexical(self):
+        with mock.patch.object(company_tools, "search", side_effect=broken_index):
+            result = run_search_company_knowledge(
+                self.ctx("maya", retrieval_mode="hybrid"), "refund approval threshold")
+        self.assertEqual(result.status, "ok")
+        self.assertIn("DOC-POLICY-401", result.source_ids)
+        self.assertIn("used lexical search instead", result.message)
+
+    def test_failure_all_search_is_a_controlled_error(self):
+        with mock.patch.object(company_tools, "search", side_effect=all_search_down):
+            result = run_search_company_knowledge(self.ctx("maya"), "refund threshold")
+        self.assertEqual(result.status, "error")
+        self.assertEqual(result.items, [])
+
 
 class WorkItemTests(ToolTestCase):
     def test_normal_open_issues_for_engineering(self):
@@ -78,6 +108,19 @@ class WorkItemTests(ToolTestCase):
 
     def test_empty_for_people_operations(self):
         self.assertEqual(run_search_work_items(self.ctx("priya"), "Atlas").status, "empty")
+
+    def test_failure_index_falls_back_to_lexical(self):
+        with mock.patch.object(company_tools, "search", side_effect=broken_index):
+            result = run_search_work_items(
+                self.ctx("leo", retrieval_mode="semantic"), "duplicate reconciliation")
+        self.assertEqual(result.status, "ok")
+        self.assertIn("GH-142", result.source_ids)
+        self.assertIn("used lexical search instead", result.message)
+
+    def test_failure_all_search_is_a_controlled_error(self):
+        with mock.patch.object(company_tools, "search", side_effect=all_search_down):
+            result = run_search_work_items(self.ctx("leo"), "Atlas")
+        self.assertEqual(result.status, "error")
 
 
 class SupportCaseTests(ToolTestCase):

@@ -80,19 +80,38 @@ def _document_item(document: CompanyDocument) -> dict:
 # ---------- plain functions ----------
 
 
+def _search_with_fallback(ctx: AgentContext, query: str, documents) -> tuple[list, str]:
+    """Search in the chosen mode; if the index fails, fall back to lexical.
+
+    Returns (results, note). Raises only if lexical search fails too.
+    """
+    try:
+        return search(query, documents, ctx.employee, ctx.retrieval_mode, limit=4,
+                      index_dir=ctx.index_dir), ""
+    except Exception as error:  # noqa: BLE001 - index or embedding failure
+        if ctx.retrieval_mode == "lexical":
+            raise
+        note = (f"{ctx.retrieval_mode} search failed ({type(error).__name__}); "
+                "used lexical search instead.")
+        return search(query, documents, ctx.employee, "lexical", limit=4), note
+
+
+SEARCH_FAILED = "Search is unavailable right now. Do not guess; tell the employee."
+
+
 def run_search_company_knowledge(ctx: AgentContext, query: str) -> ToolResult:
     if not query.strip():
         return ToolResult(status="empty", message="Empty query.")
     documents = [d for d in ctx.documents if d.source_type != "github"]
-    results = search(
-        query, documents, ctx.employee, ctx.retrieval_mode, limit=4,
-        index_dir=ctx.index_dir,
-    )
+    try:
+        results, note = _search_with_fallback(ctx, query, documents)
+    except Exception as error:  # noqa: BLE001
+        return ToolResult(status="error", message=f"{SEARCH_FAILED} ({type(error).__name__})")
     if not results:
-        return ToolResult(status="empty", message="No permitted documents matched.")
+        return ToolResult(status="empty", message=f"No permitted documents matched. {note}")
     return ToolResult(
         status="ok",
-        message=f"{len(results)} permitted sources. {UNTRUSTED_NOTE} "
+        message=f"{len(results)} permitted sources. {note} {UNTRUSTED_NOTE} "
         "Documents with status 'archived' are not current.",
         items=[_document_item(r.document) for r in results],
     )
@@ -104,14 +123,14 @@ def run_search_work_items(
     issues = [d for d in ctx.documents if d.source_type == "github"]
     if state != "all":
         issues = [d for d in issues if d.metadata.get("state") == state]
-    results = search(
-        query or "issue", issues, ctx.employee, ctx.retrieval_mode, limit=4,
-        index_dir=ctx.index_dir,
-    )
+    try:
+        results, note = _search_with_fallback(ctx, query or "issue", issues)
+    except Exception as error:  # noqa: BLE001
+        return ToolResult(status="error", message=f"{SEARCH_FAILED} ({type(error).__name__})")
     github = ctx.github_status
     freshness = (
         f"GitHub source mode: {github.mode} ({github.detail})" if github else ""
-    )
+    ) + (f" {note}" if note else "")
     if not results:
         return ToolResult(
             status="empty", message=f"No permitted work items matched. {freshness}"
