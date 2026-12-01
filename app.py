@@ -1,21 +1,41 @@
-"""Minimal supplied interface for the Northstar internal assistant project."""
+"""Streamlit interface for the Northstar internal assistant."""
+
+import uuid
 
 import streamlit as st
 
+from company_assistant import actions
 from company_assistant.api import EMPLOYEES
 from company_assistant.connectors import load_github_source
 from company_assistant.indexing import load_manifest
-from company_assistant.models import Answer
-from company_assistant.service import DEFAULT_RETRIEVAL_MODE, answer_with_baseline
+from company_assistant.models import ActionProposal, Answer
+from company_assistant.service import (
+    DEFAULT_RETRIEVAL_MODE,
+    answer_with_agent,
+    answer_with_baseline,
+)
+
+STATUS_ICONS = {
+    "answered": "✅",
+    "evidence_found": "📄",
+    "insufficient_evidence": "🟡",
+    "forbidden": "⛔",
+    "error": "❌",
+}
 
 
 def render_answer(answer: Answer) -> None:
     """Render the complete answer so citations survive Streamlit reruns."""
 
-    st.caption(f"Status: `{answer.status}` | Retrieval: `{answer.retrieval_mode}`")
+    icon = STATUS_ICONS.get(answer.status, "")
+    st.caption(
+        f"{icon} Status: `{answer.status}` | Retrieval: `{answer.retrieval_mode}`"
+    )
     st.markdown(answer.text)
+    for warning in answer.warnings:
+        st.warning(warning)
     if answer.citations:
-        with st.expander("Sources"):
+        with st.expander(f"Sources ({len(answer.citations)})"):
             for citation in answer.citations:
                 date = (
                     citation.occurred_at.date().isoformat()
@@ -35,10 +55,55 @@ def render_answer(answer: Answer) -> None:
         for step in answer.trace:
             st.markdown(f"- {step}")
     if answer.action_proposal:
-        st.warning("Action awaiting separate approval")
-        st.markdown(f"**Action:** {answer.action_proposal.action_type}")
-        st.markdown(f"**Destination:** {answer.action_proposal.destination}")
-        st.json(answer.action_proposal.payload)
+        st.info(
+            f"Proposed action `{answer.action_proposal.proposal_id}`: "
+            "approve or reject it in the approval panel."
+        )
+
+
+def render_approval_panel(proposal_id: str, employee_key: str) -> None:
+    """Approval controls in the sidebar: separate from the chat and the agent."""
+
+    try:
+        proposal: ActionProposal = actions.get_proposal(proposal_id)
+    except actions.ActionError:
+        return
+    if proposal.status != "pending_approval":
+        icon = {"executed": "✅", "rejected": "✖", "failed": "❌"}.get(proposal.status, "")
+        st.caption(f"{icon} Last action `{proposal.proposal_id}`: {proposal.status}")
+        return
+    employee = EMPLOYEES[employee_key]
+    with st.container(border=True):
+        st.markdown("#### ⏳ Action awaiting your decision")
+        st.markdown(
+            f"**Proposal:** `{proposal.proposal_id}`  \n"
+            f"**Operation:** {proposal.action_type}  \n"
+            f"**Destination:** {proposal.destination}  \n"
+            f"**Expected effect:** {proposal.expected_effect}  \n"
+            f"**Requested by:** {proposal.requested_by}"
+        )
+        with st.expander("Exact payload", expanded=True):
+            st.json(proposal.payload)
+        with st.expander("Edit before approving"):
+            with st.form(f"edit-{proposal_id}"):
+                title = st.text_input("Title", str(proposal.payload["title"]))
+                body = st.text_area("Body", str(proposal.payload["body"]))
+                if st.form_submit_button("Save edit (stays pending)"):
+                    _decide(actions.edit, proposal_id, employee, title=title, body=body)
+        if st.button("✅ Approve and execute", key=f"approve-{proposal_id}",
+                     width="stretch"):
+            _decide(actions.approve, proposal_id, employee)
+        if st.button("✖ Reject", key=f"reject-{proposal_id}", width="stretch"):
+            _decide(actions.reject, proposal_id, employee)
+
+
+def _decide(function, proposal_id, employee, **kwargs) -> None:
+    try:
+        function(proposal_id, employee, **kwargs)
+    except actions.ActionError as error:
+        st.error(f"Not allowed: {error}")
+        return
+    st.rerun()
 
 
 st.set_page_config(page_title="Northstar Assistant", page_icon="N", layout="centered")
@@ -51,8 +116,20 @@ employee_id = st.selectbox(
     format_func=lambda key: f"{EMPLOYEES[key].display_name} - {EMPLOYEES[key].role}",
 )
 
+# A new conversation (and agent memory thread) whenever the profile changes.
+if st.session_state.get("employee_id") != employee_id:
+    st.session_state.employee_id = employee_id
+    st.session_state.conversation_id = f"ui-{uuid.uuid4().hex[:8]}"
+    st.session_state.messages = []
+    st.session_state.proposal_id = None
+
 with st.sidebar:
     st.header("Prototype status")
+    engine = st.radio(
+        "Answer engine",
+        ["Agent (Groq)", "Baseline evidence (no model)"],
+        help="The agent writes a cited answer; the baseline only lists evidence.",
+    )
     modes = ["hybrid", "semantic", "lexical"]
     retrieval_mode = st.radio(
         "Retrieval mode",
@@ -60,7 +137,6 @@ with st.sidebar:
         index=modes.index(DEFAULT_RETRIEVAL_MODE),
         help="Hybrid is the evaluated default (Phase 5). The others are for comparison.",
     )
-    st.info("Evidence-only mode: no language model is called yet (agent: Phase 6).")
     manifest = load_manifest()
     if manifest and manifest.last_indexed_at:
         st.caption(
@@ -78,9 +154,7 @@ with st.sidebar:
         st.success(github_message)
     else:
         st.warning(github_message)
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+    st.caption(f"Conversation: `{st.session_state.conversation_id}`")
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
@@ -89,17 +163,49 @@ for message in st.session_state.messages:
         else:
             render_answer(Answer.model_validate(message["answer"]))
 
-if question := st.chat_input("Ask about projects, customers, policies, or work items"):
+if question := st.chat_input("Ask about customers, release dates, cases or refunds"):
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
 
-    with st.spinner("Searching permitted sources..."):
-        answer = answer_with_baseline(
-            question, EMPLOYEES[employee_id], retrieval_mode=retrieval_mode
-        )
+    employee = EMPLOYEES[employee_id]
+    with st.spinner("Checking permitted sources..."):
+        if engine.startswith("Agent"):
+            answer = answer_with_agent(
+                question,
+                employee,
+                conversation_id=st.session_state.conversation_id,
+                retrieval_mode=retrieval_mode,
+            )
+        else:
+            answer = answer_with_baseline(
+                question, employee, retrieval_mode=retrieval_mode
+            )
     with st.chat_message("assistant"):
         render_answer(answer)
     st.session_state.messages.append(
         {"role": "assistant", "answer": answer.model_dump(mode="json")}
     )
+    if answer.action_proposal:
+        st.session_state.proposal_id = answer.action_proposal.proposal_id
+        # Remember which answer created it, to place the panel next to it.
+        st.session_state.proposal_message_index = len(st.session_state.messages) - 1
+
+# Rendered last so a proposal created by the newest answer appears immediately.
+# Pending + newest message is its own answer -> show in the chat, under it.
+# Any newer message (or a decision) -> move it to the sidebar.
+if proposal_id := st.session_state.get("proposal_id"):
+    try:
+        pending = actions.get_proposal(proposal_id).status == "pending_approval"
+    except actions.ActionError:
+        pending = False
+    is_latest = (
+        st.session_state.get("proposal_message_index")
+        == len(st.session_state.messages) - 1
+    )
+    if pending and is_latest:
+        render_approval_panel(proposal_id, employee_id)
+    else:
+        with st.sidebar:
+            st.divider()
+            render_approval_panel(proposal_id, employee_id)

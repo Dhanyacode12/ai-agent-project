@@ -4,7 +4,7 @@
 
 - **Primary employee profile:** Maya Chen, Customer Success Manager
 - **Version or commit:**
-- **Model and configuration:**
+- **Model and configuration:** Groq `openai/gpt-oss-20b`, temperature 0, max 1,024 output tokens, reasoning effort low; LangChain `create_agent`; max 6 tool calls and 10 model calls per question; free tier 8,000 tokens per minute
 - **Embedding model:** `BAAI/bge-small-en-v1.5` (local, 384 dimensions, cosine), Qdrant local mode in `data/index/`, one chunk per record
 - **Live GitHub source or local fallback:**
 - **Evaluation date:**
@@ -81,9 +81,9 @@ Run on 2026-11-30 with `answer_with_baseline` and `lexical_search` over all 15 l
 - **Live GitHub connector and fallback:** (Phase 4, 2026-11-30) Live mode loaded 3 issues from `Dhanyacode12/northstar-atlas-demo`; Maya's answer cited `GH-LIVE-Dhanyacode12/northstar-atlas-demo#2` with a link to GitHub. With an unreachable repository the status was `fallback` and only the 3 local issues were used. Rate limit, 404, 502, network error and malformed records all fall back in `tests/test_github_live.py` (15 tests, no network). People Operations receives no live issues.
 - **Changed record reflected in the index:** `tests/test_indexing.py`: after editing GH-131, `sync()` reported it as updated, the old revision's chunks were deleted, and a search for the new text returned GH-131 first. Unchanged records are not re-embedded (second sync: 18 unchanged).
 - **Deleted record removed from the index:** `tests/test_indexing.py`: after removing GH-149, `sync()` reported it as removed, the manifest dropped it, and semantic search no longer returned it. A corrupt manifest or changed chunking triggers a full rebuild.
-- **Approved action:**
-- **Rejected action:**
-- **Failed action:**
+- **Approved action:** (Phase 6) `tests/test_tools_and_actions.py`: an approved proposal is written once to the local outbox (simulated GitHub issue), audit = proposed → approved → executed; a second approval is denied and audited. Live: Maya's Finance request created pending proposal citing DOC-ATLAS-403 with nothing executed.
+- **Rejected action:** Rejected proposals end as `rejected`, nothing is written to the outbox. Another employee (Omar) cannot approve Maya's proposal. An edited proposal stays pending and the approved payload contains the edit.
+- **Failed action:** When the outbox cannot be written, the proposal ends as `failed` and the audit log records the error.
 - **Feedback collected and resulting decision:**
 - **Container startup evidence:**
 

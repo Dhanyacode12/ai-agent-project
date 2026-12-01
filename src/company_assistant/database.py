@@ -105,8 +105,7 @@ def initialize_database(path: Path = DATABASE_PATH) -> None:
 def get_support_case(case_id: str, path: Path = DATABASE_PATH) -> dict[str, str] | None:
     """Return one support case through a parameterized read-only query."""
 
-    with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as connection:
-        connection.row_factory = sqlite3.Row
+    with closing(_read_only(path)) as connection:
         row = connection.execute(
             """
             SELECT case_id, customer_id, subject, status, severity, owner, updated_at
@@ -119,6 +118,46 @@ def get_support_case(case_id: str, path: Path = DATABASE_PATH) -> dict[str, str]
         return None
     result = dict(row)
     result["source_id"] = f"DB-{case_id}"
+    return result
+
+
+def _read_only(path: Path) -> sqlite3.Connection:
+    if not path.exists():  # mode=ro never creates a file, but fail clearly
+        raise sqlite3.OperationalError(f"database file not found: {path.name}")
+    connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def get_customer_name(customer_id: str, path: Path = DATABASE_PATH) -> str | None:
+    """Return only the customer's name (never the Finance-only contract value)."""
+
+    with closing(_read_only(path)) as connection:
+        row = connection.execute(
+            "SELECT name FROM customers WHERE customer_id = ?", (customer_id,)
+        ).fetchone()
+    return row["name"] if row else None
+
+
+def find_project(query: str, path: Path = DATABASE_PATH) -> dict[str, str] | None:
+    """Find one project by exact ID or by part of its name (parameterized)."""
+
+    with closing(_read_only(path)) as connection:
+        row = connection.execute(
+            """
+            SELECT project_id, name, owner, status, target_date
+            FROM projects
+            WHERE upper(project_id) = upper(?)
+               OR lower(name) LIKE '%' || lower(?) || '%' ESCAPE '\\'
+            ORDER BY project_id
+            LIMIT 1
+            """,
+            (query, query.replace("%", "\\%").replace("_", "\\_")),
+        ).fetchone()
+    if row is None:
+        return None
+    result = dict(row)
+    result["source_id"] = f"DB-{result['project_id']}"
     return result
 
 

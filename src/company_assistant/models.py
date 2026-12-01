@@ -78,6 +78,10 @@ class ActionProposal(BaseModel):
     payload: dict[str, str | int | float | bool | None]
     requested_by: str
     status: ActionStatus = "pending_approval"
+    expected_effect: str = ""
+    created_at: datetime | None = None
+    decided_by: str | None = None
+    outcome: str | None = None
 
 
 class Answer(BaseModel):
@@ -89,3 +93,5 @@ class Answer(BaseModel):
     citations: list[Citation] = Field(default_factory=list)
     trace: list[str] = Field(default_factory=list)
     action_proposal: ActionProposal | None = None
+    warnings: list[str] = Field(default_factory=list)
+    conversation_id: str | None = None
