@@ -4,7 +4,7 @@ import uuid
 
 import streamlit as st
 
-from company_assistant import actions
+from company_assistant import actions, feedback
 from company_assistant.api import EMPLOYEES
 from company_assistant.connectors import load_github_source
 from company_assistant.indexing import load_manifest
@@ -47,18 +47,54 @@ def render_answer(answer: Answer) -> None:
                     if citation.url
                     else citation.title
                 )
+                where = "" if citation.url else f"  \n  `{citation.source_path}`"
                 st.markdown(
                     f"- **{citation.source_id}** - {title} "
-                    f"(`{citation.source_type}`, {date})"
+                    f"(`{citation.source_type}`, {date}){where}"
                 )
     with st.expander("Execution trace"):
         for step in answer.trace:
             st.markdown(f"- {step}")
+    render_feedback(answer)
     if answer.action_proposal:
         st.info(
             f"Proposed action `{answer.action_proposal.proposal_id}`: "
             "approve or reject it in the approval panel."
         )
+
+
+def render_feedback(answer: Answer) -> None:
+    """👍/👎 with an optional reason category. Stores no question or answer text."""
+
+    done: dict[str, str] = st.session_state.setdefault("feedback_done", {})
+    if answer.answer_id in done:
+        st.caption(f"Feedback recorded: {done[answer.answer_id]}. Thank you!")
+        return
+    choice = st.feedback("thumbs", key=f"fb-{answer.answer_id}")
+    if choice is None:
+        return
+    record = feedback.FeedbackRecord(
+        answer_id=answer.answer_id,
+        rating="useful" if choice == 1 else "not_useful",
+        retrieval_mode=answer.retrieval_mode,
+        answer_status=answer.status,
+    )
+    if choice == 1:
+        feedback.record_feedback(record)
+        done[answer.answer_id] = "👍 useful"
+        st.rerun()
+    reason = st.selectbox(
+        "What was wrong? (optional)",
+        [None, *feedback.REASON_LABELS],
+        format_func=lambda key: "Choose a reason" if key is None
+        else feedback.REASON_LABELS[key],
+        key=f"fb-reason-{answer.answer_id}",
+    )
+    if st.button("Send feedback", key=f"fb-send-{answer.answer_id}"):
+        feedback.record_feedback(record.model_copy(update={"reason": reason}))
+        label = feedback.REASON_LABELS[reason] if reason else "no reason"
+        done[answer.answer_id] = f"👎 not useful ({label})"
+        st.rerun()
 
 
 def render_approval_panel(proposal_id: str, employee_key: str) -> None:

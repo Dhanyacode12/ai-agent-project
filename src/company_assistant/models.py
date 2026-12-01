@@ -1,5 +1,6 @@
 """Shared application contracts."""
 
+import uuid
 from datetime import datetime
 from typing import Literal
 
@@ -87,6 +88,7 @@ class ActionProposal(BaseModel):
 class Answer(BaseModel):
     """Interface-independent answer contract."""
 
+    answer_id: str = Field(default_factory=lambda: f"ANS-{uuid.uuid4().hex[:10]}")
     status: AnswerStatus
     text: str
     retrieval_mode: RetrievalMode = "lexical"

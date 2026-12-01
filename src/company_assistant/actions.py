@@ -37,15 +37,20 @@ def _destination() -> str:
     return f"GitHub issue in {repository} (simulated: written to local outbox)"
 
 
+def _resolve(store_dir: Path | None) -> Path:
+    """Look the default up at call time, so tests can redirect it."""
+    return store_dir if store_dir is not None else DEFAULT_STORE_DIR
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _proposals_path(store_dir: Path) -> Path:
-    return store_dir / "proposals.json"
+def _proposals_path(store_dir: Path | None) -> Path:
+    return _resolve(store_dir) / "proposals.json"
 
 
-def _load(store_dir: Path) -> dict[str, ActionProposal]:
+def _load(store_dir: Path | None) -> dict[str, ActionProposal]:
     path = _proposals_path(store_dir)
     if not path.exists():
         return {}
@@ -53,13 +58,16 @@ def _load(store_dir: Path) -> dict[str, ActionProposal]:
     return {key: ActionProposal.model_validate(value) for key, value in raw.items()}
 
 
-def _save(proposals: dict[str, ActionProposal], store_dir: Path) -> None:
-    store_dir.mkdir(parents=True, exist_ok=True)
+def _save(proposals: dict[str, ActionProposal], store_dir: Path | None) -> None:
+    _resolve(store_dir).mkdir(parents=True, exist_ok=True)
     data = {key: value.model_dump(mode="json") for key, value in proposals.items()}
     _proposals_path(store_dir).write_text(json.dumps(data, indent=2), "utf-8")
 
 
-def audit(event: str, proposal_id: str, actor: str, detail: str, store_dir: Path) -> None:
+def audit(
+    event: str, proposal_id: str, actor: str, detail: str, store_dir: Path | None
+) -> None:
+    store_dir = _resolve(store_dir)
     store_dir.mkdir(parents=True, exist_ok=True)
     record = {
         "timestamp": _now().isoformat(),
@@ -72,8 +80,8 @@ def audit(event: str, proposal_id: str, actor: str, detail: str, store_dir: Path
         file.write(json.dumps(record) + "\n")
 
 
-def read_audit(store_dir: Path = DEFAULT_STORE_DIR) -> list[dict]:
-    path = store_dir / "audit.jsonl"
+def read_audit(store_dir: Path | None = None) -> list[dict]:
+    path = _resolve(store_dir) / "audit.jsonl"
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text("utf-8").splitlines() if line]
@@ -91,7 +99,7 @@ def create_proposal(
     title: str,
     body: str,
     related_source_ids: list[str],
-    store_dir: Path = DEFAULT_STORE_DIR,
+    store_dir: Path | None = None,
 ) -> ActionProposal:
     """Draft an inert proposal. Nothing is executed here."""
 
@@ -119,7 +127,7 @@ def create_proposal(
     return proposal
 
 
-def get_proposal(proposal_id: str, store_dir: Path = DEFAULT_STORE_DIR) -> ActionProposal:
+def get_proposal(proposal_id: str, store_dir: Path | None = None) -> ActionProposal:
     proposal = _load(store_dir).get(proposal_id)
     if proposal is None:
         raise ActionError(f"Unknown proposal {proposal_id}")
@@ -127,7 +135,7 @@ def get_proposal(proposal_id: str, store_dir: Path = DEFAULT_STORE_DIR) -> Actio
 
 
 def _pending_for(
-    proposal_id: str, employee: EmployeeContext, store_dir: Path, event: str
+    proposal_id: str, employee: EmployeeContext, store_dir: Path | None, event: str
 ) -> tuple[dict[str, ActionProposal], ActionProposal]:
     """Recheck identity and permissions right before any state change."""
 
@@ -149,7 +157,7 @@ def _pending_for(
 
 
 def approve(
-    proposal_id: str, employee: EmployeeContext, store_dir: Path = DEFAULT_STORE_DIR
+    proposal_id: str, employee: EmployeeContext, store_dir: Path | None = None
 ) -> ActionProposal:
     """Separate human approval -> controlled (simulated) execution -> audit."""
 
@@ -158,7 +166,7 @@ def approve(
     proposal.decided_by = employee.employee_id
     try:
         _validate_payload(str(proposal.payload["title"]), str(proposal.payload["body"]))
-        outbox = store_dir / "outbox.jsonl"
+        outbox = _resolve(store_dir) / "outbox.jsonl"
         with outbox.open("a", encoding="utf-8") as file:
             file.write(json.dumps({
                 "proposal_id": proposal_id,
@@ -180,7 +188,7 @@ def approve(
 
 
 def reject(
-    proposal_id: str, employee: EmployeeContext, store_dir: Path = DEFAULT_STORE_DIR
+    proposal_id: str, employee: EmployeeContext, store_dir: Path | None = None
 ) -> ActionProposal:
     proposals, proposal = _pending_for(proposal_id, employee, store_dir, "reject")
     proposal.status = "rejected"
@@ -197,7 +205,7 @@ def edit(
     employee: EmployeeContext,
     title: str,
     body: str,
-    store_dir: Path = DEFAULT_STORE_DIR,
+    store_dir: Path | None = None,
 ) -> ActionProposal:
     """Change the payload; the proposal stays pending and needs a new approval."""
 

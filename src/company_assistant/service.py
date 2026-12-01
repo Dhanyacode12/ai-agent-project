@@ -237,6 +237,20 @@ def answer_with_agent(
     if status == "answered" and not citations and proposal is None:
         status = "error"
         warnings.append("Answer had no valid citation, so it is not trusted")
+    # Trust warnings decided by code, not by the model.
+    for citation in citations:
+        document = by_id.get(citation.source_id)
+        if document and document.metadata.get("status") == "archived":
+            warnings.append(
+                f"{citation.source_id} is an archived document and is not current"
+            )
+    if github_status.mode == "fallback" and any(
+        c.source_type == "github" for c in citations
+    ):
+        warnings.append(
+            "Live GitHub is unavailable: work items come from the local export "
+            "and may be outdated"
+        )
     text = run.answer.answer
     if run.answer.inference_or_uncertainty:
         text += f"\n\n*Inference / uncertainty:* {run.answer.inference_or_uncertainty}"

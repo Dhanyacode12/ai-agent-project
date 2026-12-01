@@ -49,7 +49,7 @@ class AgentContext:
     retrieval_mode: RetrievalMode = "hybrid"
     index_dir: Path = DEFAULT_INDEX_DIR
     db_path: Path = database.DATABASE_PATH
-    action_store_dir: Path = actions.DEFAULT_STORE_DIR
+    action_store_dir: Path | None = None  # None = actions.DEFAULT_STORE_DIR
     proposals: list[str] = field(default_factory=list)
 
 

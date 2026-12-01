@@ -77,3 +77,14 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Approval UI (decided after testing the app):** The pending approval panel appears in the chat directly under the answer that created it; as soon as a newer message arrives it moves to the sidebar, and after a decision it shrinks to a one-line outcome. A permanent panel under every answer was rejected as annoying (user had to scroll to find answers). Other employees never see someone else's proposal (least privilege): switching the profile starts a new conversation and hides it; the identity recheck behind the Approve button remains as a second layer. Typing "approve" in the chat cannot approve anything (the agent has no approve tool).
 - **Status:** Accepted
 
+### Decision: One service, two interfaces; minimal feedback in a separate SQLite database
+
+- **Phase:** 7 – Complete the product experience
+- **Context:** A colleague must be able to ask, inspect sources, give feedback and approve or reject an action without understanding the implementation, through Streamlit and FastAPI.
+- **Options considered:** Feedback storage: JSON lines file vs SQLite table. Reason: categories only vs categories plus free-text comment. API approval: same rule as the UI vs no approval through the API.
+- **Coding-agent contribution:** Claude Code switched FastAPI to the agent (`/ask`), added separate `/actions/{id}` (only visible to the requester), `/approve`, `/reject`, `/edit`, `/feedback` and a model-free `/status`; added answer IDs, 👍/👎 feedback with reason categories in Streamlit, code-based warnings (archived source cited, GitHub fallback) and local source paths in citations; 8 API tests with a fake agent and temporary stores.
+- **Evidence reviewed:** 76 of 76 tests pass. Live API call: `/status` reported GitHub live, 18 indexed sources, hybrid, Groq `openai/gpt-oss-20b`; `/ask` as Maya answered CASE-481 with DB-CASE-481. Omar receives 404 for Maya's proposal and 409 when trying to approve it; a second approval returns 409.
+- **Decision and owner:** Decided by Dhanya Rajendran. Feedback in a **separate SQLite database** (`data/feedback/feedback.db`, git-ignored, parameterized inserts) so the teaching database stays read-only. **Reason categories only** (wrong answer, missing source, outdated info, poor citation, not useful, other); free text was rejected because users might type customer or personal data. Stored fields: answer ID, rating, reason, retrieval mode, answer status, timestamp; no question, answer or conversation text. **API approval uses the same rule as the UI** (only the requesting employee, once), documented as impersonation, not authentication.
+- **Consequences or follow-up:** Phase 8 dashboard reads feedback from this database. Real authentication is still required before any real use; the `employee_id` field can be set by any API caller.
+- **Status:** Accepted
+
