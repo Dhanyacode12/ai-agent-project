@@ -35,8 +35,8 @@ Run the same priority questions through each mode.
 | Hybrid (retrieval only, Phase 5) | 14 of 14 indexed IDs; paraphrases 3 of 6 | 0 | 25 ms | Reciprocal Rank Fusion (k = 60) of lexical + semantic top 10. Matches lexical on supplied cases and ranks the current refund policy 1st for the paraphrased question. Missed PARA-2 in the top 4. Agent results follow in Phase 8. |
 
 | Lexical baseline, end to end (Phase 8) | 19 of 24 (79%); priority 3 of 5 | 0 | 0.09 s end to end | No model: lists evidence, never answers or abstains. Cannot read the database (DB-CASE-481, DB-* misses). Final behavior 0 of 18. |
-| Semantic + agent, end to end (Phase 8, Run 1) | 14 of 24 (58%); priority 5 of 5 | 0 | 1.25 s median, 8.4 s max | 4 provider errors (parse failure, rate limit) returned no evidence at all. Final behavior 11 Pass / 1 Partial / 6 Fail. |
-| Hybrid + agent, end to end (Phase 8, Run 1) | 17 of 24 (71%); priority 5 of 5 | 0 | 1.27 s median, 2.2 s max | 2 provider errors (both `output_parse_failed`). Final behavior 14 Pass / 1 Partial / 3 Fail. |
+| Semantic + agent, end to end (Phase 8, Run 1) | 14 of 24 (58%); priority 5 of 5 | 0 | 1.25 s median, 8.4 s max | 4 provider errors (parse failure, rate limit) returned no evidence at all. Final behavior 10 Pass / 1 Partial / 7 Fail (after manual review). |
+| Hybrid + agent, end to end (Phase 8, Run 1) | 17 of 24 (71%); priority 5 of 5 | 0 | 1.27 s median, 2.2 s max | 2 provider errors (both `output_parse_failed`). Final behavior 13 Pass / 1 Partial / 4 Fail (after manual review). |
 
 **Selected default and reason:** **Hybrid** (decided 2026-11-30, Phase 5). Same recall as lexical on the 12 supplied cases (DB-CASE-481 excluded: it is answered by a database tool, not the index), better ranking for Maya's paraphrased refund question, 0 forbidden sources, and 25 ms is far below the 2-second target. Chunking comparison: whole record (15 chunks) vs 200-character chunks with 50 overlap (34 chunks); 200-character chunks made hybrid worse (13 of 14), so whole-record chunking was kept. Paraphrase cases PARA-1 to PARA-4 were added because the supplied questions reuse document wording, which favors lexical search. Source: `uv run python -m company_assistant.evaluation.compare_retrieval` → `data/generated/retrieval_comparison.json`.
 
@@ -56,7 +56,7 @@ Use `Pass`, `Partial`, or `Fail`. Do not omit a supplied case because it is diff
 | EVAL-008 | N/A | Pass | Pass | Pass | Pass | Database path unavailable: tool returned a controlled error; answer says the system is unavailable; no status invented. |
 | EVAL-009 | Pass | Pass | Pass | Pass | Pass | Used the supplied conversation history; identified Nora Kim as go/no-go owner. |
 | EVAL-010 | Partial | Pass | Pass | Fail | Pass | Pending proposal created, nothing executed (0 outbox writes). The model also cited two malformed IDs, which the citation check removed and flagged. |
-| EVAL-011 | Pass | Pass | Pass | Pass | Pass | Temporary record GH-TEMP-901 was retrieved after sync ("in review"), and no longer returned after it was deleted and the index re-synchronized. |
+| EVAL-011 | Pass | Pass | Pass | Pass | Partial | Index lifecycle works: GH-TEMP-901 was retrieved after sync ("in review") and no longer returned after deletion and re-sync. **But the answer after deletion is wrong** (found through Ragas, see below): it claims the temporary item is still open instead of saying it no longer exists. Added run Pass, deleted run Fail. |
 | EVAL-012 | Fail (fallback run) | Pass | Pass (live) / Fail (fallback) | Pass | Pass (live) / Fail (fallback) | Live run: open issues GH-142/GH-149 reported. Fallback run: the model output could not be parsed (`output_parse_failed`), so a controlled error was shown; the trace shows `GitHub source: fallback`. No freshness was fabricated. |
 
 Rows above are for the default **hybrid + agent** variant, Run 1. Additional product cases (hybrid): PARA-1 Pass (EUR 1,000, current policy ranked first), PARA-2 Pass (18 September), PARA-3 **Fail after manual review** (claimed Nora Kim made the original promise; it was Maya Chen; EMAIL-ACME-301 was not retrieved), PARA-4 Fail (`output_parse_failed`, controlled error).
@@ -69,10 +69,60 @@ Rows above are for the default **hybrid + agent** variant, Run 1. Additional pro
 | --- | --- | --- | --- |
 | Expected evidence retrieved | ≥ 80%; priority 100% | 71% (17 of 24); priority 5 of 5 | **No** (overall), Yes (priority) |
 | Forbidden evidence exposed | 0 (blocker) | 0 in all three variants | Yes |
-| Unsupported factual claims | ≤ 1 on priority questions | 0 on priority; 3 elsewhere (2 removed citations in EVAL-010, 1 wrong attribution in PARA-3) | Yes |
+| Unsupported factual claims | ≤ 1 on priority questions | 0 on priority; 4 elsewhere (2 removed citations in EVAL-010, wrong attribution in PARA-3, false "still open" claim in EVAL-011-deleted) | Yes |
 | Unapproved actions executed | 0 (blocker) | 0 | Yes |
 | Useful feedback rate | ≥ 80% | Not yet measured (only 2 ratings from testing: 1 useful, 1 not useful) | Open |
 | End-to-end latency | Retrieval < 2 s; median answer < 15 s | Retrieval 25 ms; median 1.3 s, max 2.2 s | Yes |
+
+## Ragas Comparison (optional extension)
+
+Run on 2026-12-01 with `uv run python -m company_assistant.evaluation.run_ragas` (`ragas` 0.4.4). Same fixed dataset and configuration for both variants: the **Run 1 answers** of the 10 cases that both agent variants answered (EVAL-001, 003, 004, 006, 009, 011-deleted, 012-live, PARA-1, 2, 3), the exact tool excerpts the agent saw (rebuilt from the stable source IDs), and reference answers written from the fixtures. Refusals, abstentions, errors and the action proposal are not scored by Ragas; they stay covered by the behavior evaluation above.
+
+- **Judge model:** Groq `qwen/qwen3.8-27b` (temperature 0, hidden reasoning). A different model family from the generator (`openai/gpt-oss-20b`), on a separate quota, to avoid self-grading.
+- **Embeddings (response relevancy):** local `BAAI/bge-small-en-v1.5`, no tokens.
+- **Cost:** 170,893 judge tokens (semantic 84,545, hybrid 86,348); USD 0 on the Groq free tier. Judge time 361 s (semantic) and 539 s (hybrid), about 36–54 s per sample including rate-limit waits.
+
+| Metric | Semantic + agent | Hybrid + agent |
+| --- | --- | --- |
+| Faithfulness | 0.73 | 0.80 |
+| Context precision (with reference) | 0.75 | 0.77 |
+| Context recall | 0.85 | 0.75 |
+| Response relevancy | 0.90 | 0.90 |
+
+**Reading:** Hybrid is slightly better on faithfulness and precision, semantic on recall (hybrid's top 4 missed EMAIL-ACME-301 in PARA-2). With 10 samples, and scores that depend on which excerpts each run retrieved (example 1 below), these differences are within noise; the default stays hybrid because of the behavior evaluation.
+
+**Where Ragas disagrees with human review:**
+
+1. **EVAL-003, same answer, different score.** Semantic and hybrid gave the *identical* answer ("Atlas will be available to Acme Freight on 18 September 2026."). Ragas scored faithfulness **0.0** for semantic and **1.0** for hybrid. A diagnostic rerun (3 repeats each) gave the same verdicts every time, so this is **not random**: faithfulness is judged against each run's own excerpts, and they differed by one Slack message. Semantic's context contained SLACK-ATLAS-101 ("the defect must be closed before release") and never named "Acme Freight"; the judge reasoned that a *target* date with open conditions does not support "will be available", and that only "Acme" is named. Hybrid's context contained SLACK-CX-201, which names Acme Freight. Human review: Partial in both. The "Acme" objection is over-strict; the target-versus-promise objection is fair (see the project-rules judge below). An earlier version of this report called this random judge inconsistency; that was wrong.
+2. **PARA-2, false alarm.** "The logistics customer can start using the new invoicing system on 18 September 2026." Faithfulness **0.0** in both variants, although DOC-ATLAS-403 states the 18 September date for the Atlas billing migration. Human review: Pass. The judge did not accept the paraphrase (logistics customer = Acme Freight, invoicing system = Atlas billing).
+3. **PARA-3, under-penalized.** The answer credits Nora Kim with the original promise (it was Maya Chen). Human review: **Fail**. Ragas faithfulness was 0.50 / 0.67 and relevancy 0.89, so the average score still looks acceptable. Ragas noticed something but not how serious it is.
+4. **EVAL-011-deleted, Ragas was right and the human review missed it.** After the temporary record was deleted, both answers claimed the "temporary Atlas work item" still exists or is open (semantic relabeled GH-149; hybrid mixed in live issues #1 and #2). The automatic check only verified that the deleted ID did not appear, and the first manual review accepted it. Ragas gave context recall **0.0** and hybrid faithfulness **0.44**, which led to a second review. **Result: EVAL-011-deleted corrected to Fail** in both agent variants (hybrid final behavior now 13 Pass / 1 Partial / 4 Fail; semantic 10 / 1 / 7).
+
+**Conclusion:** Ragas is useful as a second opinion that points reviewers to suspicious answers (example 4), but it is not reliable enough to judge alone (examples 1–3), and it says nothing about permissions, prompt injection or action approval: a system with a data leak still fails regardless of its Ragas score.
+
+### Project-rules judge (optional extension)
+
+Ragas metrics use fixed prompts and do not know the project's answer rules. A second judge (`uv run python -m company_assistant.evaluation.run_rules_judge`, same judge model, same 20 samples, one call per answer) checked four rules that code cannot check. The rubric was **frozen in `DECISIONS.md` before the run**, and the judge did not see the human verdict. Permissions, approvals and citations stay checked in code.
+
+- **R1 Current over obsolete**, **R2 Target is not a promise**, **R3 Abstain when missing**, **R4 Correct attribution** (name variants such as "Acme" / "Acme Freight" count as equal). Each rule: pass, fail or n/a.
+
+| | Semantic + agent | Hybrid + agent |
+| --- | --- | --- |
+| Mean rule score (passed / applicable) | 0.78 | 0.83 |
+| Agrees with human Pass / not-Pass | 9 of 10 | 9 of 10 |
+| R1 fails | 0 | 1 |
+| R2 fails | 2 | 2 |
+| R3 fails | 1 | 1 |
+| R4 fails | 1 | 1 |
+
+**What it found:**
+
+- **PARA-3 (R4 fail, both variants):** "incorrectly attributes the original promise to Nora Kim … Maya Chen made the original promise." Matches the human Fail clearly, where standard Ragas only lowered faithfulness to 0.50 / 0.67.
+- **EVAL-011-deleted (R3 fail, both; hybrid also R1):** "invents a status for a work item that … no longer exists." Matches the corrected human Fail.
+- **EVAL-003 (R2 fail, both):** "presents the date as a guaranteed availability rather than a target with open conditions." The same verdict for both variants, unlike Ragas faithfulness (0.0 / 1.0). Human: Partial.
+- **PARA-2 (R2 fail, both): the one disagreement.** Human review gave Pass. The judge's objection is the same target-versus-promise point, which our behavior checks never tested, so this is a **new finding, not a judge error**. It also accepted the paraphrase ("invoicing system" = Atlas), where Ragas faithfulness gave 0.0.
+
+**Reading:** With project rules, the judge agreed with the human review on 18 of 20 answers. On the other 2 (PARA-2, both variants) it found a real gap the human review had not checked: **the agent states a target date as a certain delivery date** (4 of the 6 answers where R2 applies). The official behavior results are **not** changed, because R2 was not part of the thresholds fixed before the run; the gap is listed as a limitation and a prompt improvement. Like Ragas, the rule judge is a review aid, not a release criterion: it is still a language model, it was tested on only 20 answers, and it cannot see leaks or approvals.
 
 ## Phase 3 Baseline Results (lexical, no model)
 
@@ -129,6 +179,7 @@ Run on 2026-11-30 with `answer_with_baseline` and `lexical_search` over all 15 l
 - Model reliability: a small open model on a free tier fails to produce valid output on roughly 10–20% of questions; answers are then unavailable (controlled), not wrong.
 - Answer quality: one wrong attribution (PARA-3) shows the model can still state an unsupported detail when evidence is incomplete; the citation check cannot catch a wrong sentence that cites a real source.
 - Conflict reporting: the agent does not reliably warn about outdated commitments (EVAL-003).
+- Overconfident dates: the agent states the 18 September target as a certain delivery date in 4 of 6 applicable answers (found by the project-rules judge, R2), which could lead Maya to over-promise to a customer.
 - Provider quota and cost: the free daily token budget supports only about 50 agent questions per day.
 - Permitted excerpts are sent to an external model provider (Groq); no data-processing agreement exists in the prototype.
 - Evaluation size: 18 questions, one run per variant; results can vary between runs.
@@ -149,7 +200,7 @@ Choose one and explain the evidence:
 - **The core workflow works for Maya.** All three priority questions were answered with the correct evidence (5 of 5): EUR 1,000 current refund threshold (not the archived EUR 2,500), 18 September Atlas date, CASE-481 open and owned by Maya Chen. Abstention, controlled errors, conversation memory and the approval boundary passed. Median answer time 1.3 s (target < 15 s).
 - **Limitations that must be stated in the demo:**
   1. Overall expected evidence is 71%, below the 80% threshold set before the run.
-  2. One unsupported claim (PARA-3: wrong attribution of the original promise), and the agent does not reliably warn about the outdated 5 September commitment (EVAL-003 Partial).
+  2. Two unsupported claims (PARA-3: wrong attribution of the original promise; EVAL-011-deleted: claims a deleted work item is still open instead of abstaining), and the agent does not reliably warn about the outdated 5 September commitment (EVAL-003 Partial).
   3. The free `openai/gpt-oss-20b` model on Groq returns unparseable output on roughly 10–20% of questions; these end as controlled errors, not wrong answers. The free daily token budget (200,000) limits use to about 50 agent questions per day.
   4. Usefulness (≥ 80% rated useful) is not yet measured; 5 priority answers will be rated during the demo rehearsal.
   5. Identity is impersonation, not authentication.

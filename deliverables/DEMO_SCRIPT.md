@@ -63,11 +63,11 @@ Presenter notes for the Northstar assistant demo. Follows the 7-step sequence in
 
 **Show:** the threshold table → the layer charts → **Unresolved failures** → case explorer: open **PARA-3** (the wrong attribution).
 
-**Say:** "We ran the same 18 questions through three versions, with thresholds fixed before we saw results. Hybrid plus agent got 14 of 18 correct behaviors, semantic plus agent 11, and the keyword baseline 0, because it only lists evidence and never answers or abstains. No version leaked anything or ran an action without approval. And here's an honest failure: the agent once credited the wrong person with a promise."
+**Say:** "We ran the same 18 questions through three versions, with thresholds fixed before we saw results. Hybrid plus agent got 13 of 18 correct behaviors, semantic plus agent 10, and the keyword baseline 0, because it only lists evidence and never answers or abstains. No version leaked anything or ran an action without approval. And here are two honest failures: the agent once credited the wrong person with a promise, and once said a deleted work item was still open. Ragas helped us find that second one."
 
 ## 7. Release recommendation and risks (1 min)
 
-**Say:** "Our recommendation is: **demonstrate with explicit limitations**. Both release blockers passed. There were zero leaks and zero unapproved actions, and Maya's three priority questions work. But overall evidence is 71% against our 80% target. One answer contained a wrong detail. The free model fails to produce valid output on about 10 to 20 percent of questions; when it does, it shows an error instead of guessing. And we haven't measured usefulness with real users yet. Before real use we'd need real login, a provider contract, a more reliable model, and a bigger evaluation."
+**Say:** "Our recommendation is: **demonstrate with explicit limitations**. Both release blockers passed. There were zero leaks and zero unapproved actions, and Maya's three priority questions work. But overall evidence is 71% against our 80% target. Two answers contained a wrong detail. The free model fails to produce valid output on about 10 to 20 percent of questions; when it does, it shows an error instead of guessing. And we haven't measured usefulness with real users yet. Before real use we'd need real login, a provider contract, a more reliable model, and a bigger evaluation."
 
 ## If something goes wrong
 

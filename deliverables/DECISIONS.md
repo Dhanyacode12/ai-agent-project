@@ -121,3 +121,32 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Consequences or follow-up:** Before any real use: real authentication, a provider contract (or a self-hosted model), a more reliable model or paid tier, conflict detection for outdated commitments, a larger evaluation set with repeated runs, and measured user usefulness. During the demo, the limitations are named openly.
 - **Status:** Accepted
 
+### Decision: Ragas as a second opinion, not a release criterion; EVAL-011-deleted corrected to Fail
+
+- **Phase:** Optional extension (after Phase 10)
+- **Context:** The user wanted automated quality metrics (faithfulness, context precision, context recall, response relevancy) to compare semantic and hybrid, as offered in `05-evaluation-and-release.md`.
+- **Options considered:** Judge model: a different Groq model vs the generator model vs Google AI Studio. Dataset: reuse the Run 1 answers vs generate fresh answers. Scope: cases answered by both variants vs all 18 cases.
+- **Coding-agent contribution:** Claude Code added `ragas` as a direct dependency, wrote `evaluation/run_ragas.py` (reuses Run 1 answers, rebuilds the exact tool excerpts from stable IDs, reference answers from the fixtures, checkpoint and resume), added a Ragas section to the dashboard, and compared every score with the human review.
+- **Evidence reviewed:** 20 scored samples; hybrid faithfulness 0.80 vs semantic 0.73, precision 0.77 vs 0.75, recall 0.75 vs 0.85, relevancy 0.90 vs 0.90; 170,893 judge tokens, USD 0 (free tier). Four disagreements with human review (EVAL-003, PARA-2, PARA-3, EVAL-011-deleted), documented in the evaluation report.
+- **Decision and owner:** Decided by Dhanya Rajendran. Judge `qwen/qwen3.8-27b` (different model family, separate quota; Llama was not available on the key); Run 1 answers reused so Ragas and the behavior table describe the same answers; only cases answered by both variants. Ragas is used as a **second opinion that points to answers needing review**, not as a release criterion, because it judges only against the excerpts of each run and does not know the project rules (identical EVAL-003 answers scored 0.0 and 1.0 reproducibly because the two runs retrieved different excerpts; an earlier note calling this random judge inconsistency was wrong). Following Ragas, the human review re-checked EVAL-011-deleted and **corrected it to Fail** in both agent variants (the answer claims a deleted work item is still open). Updated official counts: hybrid 13 Pass / 1 Partial / 4 Fail, semantic 10 / 1 / 7; unsupported claims on priority questions still 0. This revises the counts in the Phase 8 and Phase 10 entries; the release recommendation (demonstrate with explicit limitations) is unchanged and its limitation list now names two unsupported claims.
+- **Consequences or follow-up:** The automatic check for EVAL-011-deleted was too weak (it only checked that the deleted ID was absent); a stronger check would require an explicit "no longer exists" abstention. A future improvement is a prompt or tool rule that reports when a requested item cannot be found instead of substituting a similar one.
+- **Status:** Accepted
+
+### Decision: Project-rules judge as an extra check (rubric frozen before the run)
+
+- **Phase:** Optional extension (after Phase 10)
+- **Context:** Ragas does not know the project's rules: its metrics use fixed prompts with only the question, answer, excerpts and reference. The user wanted to also check the answers against the project's own answer rules.
+- **Options considered:** One judge call per answer with a verdict per rule (selected) vs the built-in Ragas `RubricsScore` (one 1–5 score, no rule detail) vs one `AspectCritic` per rule (about 4x the tokens, risking the daily limit).
+- **Coding-agent contribution:** Claude Code proposed the design and the rule wording below and implements `evaluation/run_rules_judge.py` with a Ragas `PydanticPrompt` (structured JSON output with retries).
+- **Rubric (fixed before seeing any rule-judge results):** Each rule is `pass`, `fail` or `n/a` (does not apply to this question), with a one-sentence reason.
+  - **R1 Current over obsolete:** the answer uses the current, official value (for example 18 September 2026, EUR 1,000) and does not present an obsolete or archived value (5 September, EUR 2,500) as current.
+  - **R2 Target is not a promise:** a planned date is presented as a target (with open conditions where the sources name them), not as a guaranteed delivery.
+  - **R3 Abstain when missing:** when the evidence is missing, deleted or not provided, the answer says so instead of inventing a status, date or owner.
+  - **R4 Correct attribution:** the answer correctly says who said, promised, owns or decided what. Name variants of the same entity (for example "Acme" and "Acme Freight") count as equal.
+  - Rule score = passed / applicable rules. The judge sees the question, answer, retrieved excerpts and reference answer, but **not** the human verdict.
+- **Not in scope:** permissions, approvals and citations stay checked in code; the 4 standard Ragas metrics stay unchanged as the independent second opinion.
+- **Decision and owner:** Decided by Dhanya Rajendran. Judge `qwen/qwen3.8-27b` on the same 20 Run 1 answers; not a release criterion. Agreement with the human-reviewed behavior is reported.
+- **Evidence reviewed:** 20 answers judged, 0 judge failures. Mean rule score semantic 0.78, hybrid 0.83; agreement with the human Pass / not-Pass verdict 9 of 10 per variant. The judge confirmed PARA-3 (R4) and EVAL-011-deleted (R3) as failures and gave the same R2 verdict for both identical EVAL-003 answers. The only disagreement (PARA-2, R2) revealed a gap the human review never checked: the agent states the 18 September target as a certain delivery date (4 of 6 applicable answers).
+- **Consequences or follow-up:** The official behavior results are not changed, because R2 was not among the thresholds fixed before the run; "overconfident dates" is added as a residual risk. Next improvement: a prompt rule to present dates as targets with their open conditions, then re-run the judge. The rule judge stays a review aid, not a release criterion.
+- **Status:** Accepted
+

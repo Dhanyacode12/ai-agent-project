@@ -143,3 +143,65 @@ if row["notes"]:
 with st.expander("Execution trace"):
     for step in row["trace"]:
         st.markdown(f"- {step}")
+
+# ---------- optional extension: Ragas ----------
+RAGAS = Path("data/generated/ragas_results.json")
+st.header("Ragas scores (optional extension)")
+if not RAGAS.exists():
+    st.info("Run `uv run python -m company_assistant.evaluation.run_ragas`.")
+else:
+    ragas = json.loads(RAGAS.read_text("utf-8"))
+    st.caption(
+        f"Judge `{ragas.get('judge_model')}` · embeddings {ragas.get('embeddings')} · "
+        f"answers from {ragas.get('answers_from')}. Only cases answered by both agent variants. "
+        "Ragas does not replace the permission, injection and approval checks above."
+    )
+    names = {"faithfulness": "Faithfulness", "llm_context_precision_with_reference":
+             "Context precision", "context_recall": "Context recall",
+             "answer_relevancy": "Response relevancy"}
+    summary = ragas.get("summary", {})
+    st.dataframe(pd.DataFrame([{
+        "Variant": variant, "Samples": values.get("samples"),
+        **{label: values.get(key) for key, label in names.items()},
+        "Judge tokens": values.get("judge_tokens"), "Judge seconds": values.get("judge_seconds"),
+    } for variant, values in summary.items()]).set_index("Variant"), width="stretch")
+    st.subheader("Ragas vs. human-reviewed behavior")
+    st.dataframe(pd.DataFrame([{
+        "Variant": s["variant"], "Case": s["case_id"], "Behavior (reviewed)": s["behavior_final"],
+        **{label: (s["scores"] or {}).get(key) for key, label in names.items()},
+    } for s in sorted(ragas["samples"], key=lambda s: (s["case_id"], s["variant"]))]),
+        width="stretch", hide_index=True)
+
+# ---------- optional extension: project-rules judge ----------
+RULES_JUDGE = Path("data/generated/rules_judge_results.json")
+st.header("Project-rules judge (optional extension)")
+if not RULES_JUDGE.exists():
+    st.info("Run `uv run python -m company_assistant.evaluation.run_rules_judge`.")
+else:
+    judged = json.loads(RULES_JUDGE.read_text("utf-8"))
+    st.caption(
+        f"Judge `{judged.get('judge_model')}` · rubric frozen in DECISIONS.md before the run · "
+        "the judge did not see the human verdict. Not a release criterion."
+    )
+    with st.expander("Rules"):
+        for rule, text in judged.get("rules", {}).items():
+            st.markdown(f"- **{rule}** {text}")
+    st.dataframe(pd.DataFrame([{
+        "Variant": variant, "Samples": values["samples"],
+        "Mean rule score": values["mean_rule_score"],
+        "Agrees with human Pass/not-Pass": values["agreement_with_human"],
+        **{f"{rule} fails": values[rule]["fail"] for rule in judged.get("rules", {})},
+    } for variant, values in judged.get("summary", {}).items()]).set_index("Variant"),
+        width="stretch")
+    verdict_icon = {"pass": "✅", "fail": "❌", "n/a": "–"}
+    st.dataframe(pd.DataFrame([{
+        "Case": s["case_id"], "Variant": s["variant"], "Behavior (reviewed)": s["behavior_final"],
+        **{v["rule"]: verdict_icon[v["verdict"]] for v in s["verdicts"]},
+        "Rule score": s["rule_score"],
+    } for s in sorted(judged["samples"], key=lambda s: (s["case_id"], s["variant"]))]),
+        width="stretch", hide_index=True)
+    failed = [(s, v) for s in judged["samples"] for v in s["verdicts"] if v["verdict"] == "fail"]
+    if failed:
+        with st.expander(f"Judge reasons for {len(failed)} rule failures"):
+            for s, v in sorted(failed, key=lambda x: (x[0]["case_id"], x[0]["variant"])):
+                st.markdown(f"- **{s['case_id']}** ({s['variant']}) {v['rule']}: {v['reason']}")
