@@ -219,6 +219,28 @@ For the core path, keep `LLM_PROVIDER=groq` and set `GROQ_API_KEY`. The supplied
 
 Calls have a 30-second timeout, no automatic retries and a bounded output budget. Model overrides must support the tools or structured outputs you use. Add the GitHub repository settings only when file `04` needs them. Never commit `.env` or expose credentials in prompts, screenshots, traces, or evaluation reports. The supplied lexical starter still runs without a model or API key.
 
+### 9. Run the Completed Product with Docker
+
+Requires Docker Desktop (or another Docker engine with Compose v2.24+). From a clean checkout:
+
+```bash
+cp .env.example .env          # then set GROQ_API_KEY and GITHUB_REPOSITORY
+docker compose up --build     # first build downloads packages and the embedding model
+```
+
+| Interface | URL |
+| --- | --- |
+| Streamlit chat and evaluation dashboard | http://localhost:8501 |
+| FastAPI documentation | http://localhost:8000/docs |
+| Health check (no model call) | http://localhost:8000/health |
+
+- **Secrets:** `.env` is read at runtime (`env_file`) and excluded from the image by `.dockerignore`. Without `.env` the app still starts: the baseline works and GitHub uses the local export (fallback).
+- **Persistent data:** the Qdrant index lives in the named volume `index`; feedback (`data/feedback/`) and evaluation results plus the action audit log (`data/generated/`) are mounted from the host. `docker compose down -v` deletes the index volume; it is rebuilt automatically on the next semantic or hybrid question.
+- **Embedding model:** `BAAI/bge-small-en-v1.5` is downloaded during the build, so the running container needs no Hugging Face access (`HF_HUB_OFFLINE=1`).
+- **Stop:** `docker compose down`.
+
+The container is a reproducible demonstration package, **not** a production deployment: authentication, secret management, backups, monitoring, provider contracts and source-level authorization remain open.
+
 ## Coding Agent Collaboration
 
 Use Claude Code or Codex through any interface that can access the repository. At the beginning of each project phase, give it the phase objective and ask it to inspect the relevant files before proposing a plan. Let it perform most implementation work, but review its plan, changes, assumptions, and evidence before accepting the result and moving forward.

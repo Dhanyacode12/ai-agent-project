@@ -99,3 +99,14 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Consequences or follow-up:** The overall evidence threshold (≥ 80%) is **not met** (71%); the usefulness threshold is not yet measured. Both go into the Phase 10 release recommendation as limitations. Avoid heavy model use before the demo so the daily quota is available.
 - **Status:** Accepted
 
+### Decision: One image, two compose services, CPU-only PyTorch, embedding model baked in
+
+- **Phase:** 9 – Package the product
+- **Context:** A teammate must start the product from the repository instructions and reach both interfaces without fixing paths or copying hidden files; secrets must stay outside the image.
+- **Options considered:** Docker Desktop vs OrbStack vs writing untested files (Docker was not installed). Compose with two services vs one container running both apps. Embedding model baked into the image vs downloaded at first start.
+- **Coding-agent contribution:** Claude Code wrote the `Dockerfile`, `.dockerignore`, `docker-compose.yml` and the README section, built and verified the image, and diagnosed the first failed build.
+- **Evidence reviewed:** The first build failed while exporting the image and filled the Mac's disk (271 MB free; the Mac hung) because the lock file installs the CUDA build of PyTorch on Linux (several GB of NVIDIA libraries) and a recursive `chown` duplicated the virtual environment. After the fix: image 2.85 GB, lowest free disk during the build 24 GB (a watchdog would have stopped the build below 5 GB), both services healthy, all checks in the evaluation report passed.
+- **Decision and owner:** Decided by Dhanya Rajendran. Docker Desktop with a 16 GB disk limit and 4 GB memory limit; one image used by two compose services (`api`, `streamlit`) with health checks; the GPU packages are skipped and the **same PyTorch version** is installed from the official CPU-only index (the only deviation from `uv sync --frozen`, documented in the Dockerfile); `bge-small-en-v1.5` baked into the image with `HF_HUB_OFFLINE=1`; non-root user; `.env` only at runtime via `env_file` (optional, so the app also starts without it). Persistent locations are explicit: named volume `index`, host folders `data/feedback` and `data/generated`.
+- **Consequences or follow-up:** The container is a demonstration package, not production: no authentication, secret manager, backups or monitoring. Both services share the Qdrant local index; simultaneous index access from both containers could briefly conflict (low risk in a demo). Quit Docker Desktop when not in use; Docker's disk does not shrink by itself (use Clean / Purge data).
+- **Status:** Accepted
+

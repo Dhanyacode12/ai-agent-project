@@ -108,7 +108,7 @@ Run on 2026-11-30 with `answer_with_baseline` and `lexical_search` over all 15 l
 - **Rejected action:** Rejected proposals end as `rejected`, nothing is written to the outbox. Another employee (Omar) cannot approve Maya's proposal. An edited proposal stays pending and the approved payload contains the edit.
 - **Failed action:** When the outbox cannot be written, the proposal ends as `failed` and the audit log records the error.
 - **Feedback collected and resulting decision:** Feedback control works in Streamlit and FastAPI (stored in `data/feedback/feedback.db`); only 2 ratings so far (1 useful, 1 not useful: reason "other"). Too few for a decision; 5 priority-question ratings will be collected during the demo rehearsal.
-- **Container startup evidence:**
+- **Container startup evidence:** (Phase 9, 2026-12-01) `docker compose up --build` on Docker Desktop 4.101 (linux/arm64): image `northstar-assistant:local` 2.85 GB with CPU-only `torch 2.14.1+cpu`; services `api` (8000) and `streamlit` (8501) both reported `healthy`. `/health` answered without a model call; `/status` showed GitHub live and Groq `openai/gpt-oss-20b`; Streamlit returned HTTP 200; the container built its Qdrant index offline (18 records, embedding model baked into the image). Agent question through the containerized API: CASE-481 open, owner Maya Chen (DB-CASE-481). With `GITHUB_REPOSITORY` pointing to an unavailable repository the connector reported `fallback` with the 3 local issues; without any `.env` the app started (`local_only`, agent returns a controlled "Model not configured" error). No `.env` and no secret strings in the image or its history; `GROQ_API_KEY` present only at runtime.
 
 ## Failure Analysis
 
