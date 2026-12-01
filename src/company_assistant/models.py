@@ -97,3 +97,6 @@ class Answer(BaseModel):
     action_proposal: ActionProposal | None = None
     warnings: list[str] = Field(default_factory=list)
     conversation_id: str | None = None
+    # IDs (no content) of every permitted source the tools returned: for
+    # evaluation and debugging of the retrieval layer.
+    evidence_ids: list[str] = Field(default_factory=list)

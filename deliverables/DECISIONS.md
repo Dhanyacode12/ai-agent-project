@@ -88,3 +88,14 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Consequences or follow-up:** Phase 8 dashboard reads feedback from this database. Real authentication is still required before any real use; the `employee_id` field can be set by any API caller.
 - **Status:** Accepted
 
+### Decision: Hybrid + agent confirmed as default; Run 1 is the official comparison
+
+- **Phase:** 8 – Run a comparative evaluation
+- **Context:** The three variants (lexical baseline, semantic + agent, hybrid + agent) had to be compared on the same questions, scored by layer, against thresholds fixed before the run.
+- **Options considered:** Thresholds from the brief vs stricter vs looser; automatic vs manual vs automatic plus manual review; one vs two runs per variant. After Run 1: fix the retry and rerun vs keep Run 1. After Run 2 hit the daily quota: Run 1 as final vs rerun hybrid tomorrow vs switch model.
+- **Coding-agent contribution:** Claude Code built `evaluation/run_evaluation.py` (12 supplied cases including the setups for EVAL-008/011/012, 4 paraphrases, layer scoring, separate index/action store), the Streamlit evaluation page (`pages/1_Evaluation.py`), reviewed every Fail and Partial by reading the answers, and found the provider causes (`output_parse_failed`, daily token limit).
+- **Evidence reviewed:** Run 1 (hybrid + agent): final behavior 14 Pass / 1 Partial / 3 Fail of 18; priority evidence 5 of 5; overall evidence 71%; 0 forbidden exposures and 0 unapproved actions across all variants; median 1.3 s. Semantic + agent: 11 / 1 / 6, evidence 58%. Lexical baseline: 0 of 18 final behavior (never answers or abstains), evidence 79%. Manual review downgraded PARA-3 to Fail (wrong attribution).
+- **Decision and owner:** Decided by Dhanya Rajendran. Thresholds from the brief were fixed before the run and not changed. Hybrid + agent stays the default: best final behavior and evidence among the agent variants, no permission or approval failures. Run 1 is the official comparison because all variants ran under the same conditions; Run 2 is reported as a check of the retry fix (semantic 11 → 12 Pass, parse errors remain) and as evidence of the free daily token limit (200,000 tokens). Switching models mid-evaluation was rejected because it would make the comparison unfair.
+- **Consequences or follow-up:** The overall evidence threshold (≥ 80%) is **not met** (71%); the usefulness threshold is not yet measured. Both go into the Phase 10 release recommendation as limitations. Avoid heavy model use before the demo so the daily quota is available.
+- **Status:** Accepted
+

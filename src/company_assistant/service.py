@@ -84,6 +84,7 @@ def answer_with_baseline(
         text="Baseline evidence found:\n" + "\n".join(evidence_lines),
         retrieval_mode=retrieval_mode,
         citations=citations,
+        evidence_ids=[c.source_id for c in citations],
         trace=[*trace, "No language model or agent was used"],
     )
 
@@ -139,8 +140,9 @@ def _run_with_one_retry(run_agent, question, ctx, conversation_id, history, trac
             wait = _retry_wait_seconds(error)
             trace.append(f"Rate limited by the provider; retrying once after {wait:.0f} s")
             time.sleep(wait)
-        elif "tool_use_failed" in str(error):
-            trace.append("Model returned a malformed answer form; retrying once")
+        elif "tool_use_failed" in str(error) or "output_parse_failed" in str(error):
+            # gpt-oss sometimes emits a garbled tool call or plain reasoning text.
+            trace.append("Model output could not be parsed; retrying once")
         else:
             raise
         # Fresh thread for the retry so a half-finished turn is not replayed.
@@ -256,5 +258,6 @@ def answer_with_agent(
         text += f"\n\n*Inference / uncertainty:* {run.answer.inference_or_uncertainty}"
     return Answer(
         status=status, text=text, citations=citations, trace=trace,
-        warnings=warnings, action_proposal=proposal, **base,
+        warnings=warnings, action_proposal=proposal,
+        evidence_ids=list(run.returned), **base,
     )

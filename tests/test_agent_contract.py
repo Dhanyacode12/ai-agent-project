@@ -111,5 +111,34 @@ class ScopeGuardTests(unittest.TestCase):
         self.assertIsNone(restricted_topic_refusal(
             "Show me the compensation review.", EMPLOYEES["priya"], "hybrid"))
 
+class RetryTests(unittest.TestCase):
+    def test_parse_failure_is_retried_once(self):
+        calls = []
+
+        def flaky(question, ctx, conversation_id, history=None):
+            calls.append(conversation_id)
+            if len(calls) == 1:
+                raise RuntimeError("Error code: 400 ... 'code': 'output_parse_failed'")
+            return AgentRun(answer=AgentAnswer(answer="ok", status="insufficient_evidence"))
+
+        with patch("company_assistant.agent.assistant.run_agent", flaky):
+            result = answer_with_agent("q", EMPLOYEES["maya"], retrieval_mode="lexical")
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(result.status, "insufficient_evidence")
+        self.assertIn("Model output could not be parsed; retrying once", result.trace)
+
+    def test_other_errors_are_not_retried(self):
+        calls = []
+
+        def broken(question, ctx, conversation_id, history=None):
+            calls.append(1)
+            raise RuntimeError("connection reset")
+
+        with patch("company_assistant.agent.assistant.run_agent", broken):
+            result = answer_with_agent("q", EMPLOYEES["maya"], retrieval_mode="lexical")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(result.status, "error")
+
+
 if __name__ == "__main__":
     unittest.main()
