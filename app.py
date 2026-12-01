@@ -4,8 +4,9 @@ import streamlit as st
 
 from company_assistant.api import EMPLOYEES
 from company_assistant.connectors import load_github_source
+from company_assistant.indexing import load_manifest
 from company_assistant.models import Answer
-from company_assistant.service import answer_with_baseline
+from company_assistant.service import DEFAULT_RETRIEVAL_MODE, answer_with_baseline
 
 
 def render_answer(answer: Answer) -> None:
@@ -52,10 +53,22 @@ employee_id = st.selectbox(
 
 with st.sidebar:
     st.header("Prototype status")
-    st.info(
-        "The starter uses lexical retrieval and does not call a model. "
-        "Replace this baseline with your evaluated tool-using agent."
+    modes = ["hybrid", "semantic", "lexical"]
+    retrieval_mode = st.radio(
+        "Retrieval mode",
+        modes,
+        index=modes.index(DEFAULT_RETRIEVAL_MODE),
+        help="Hybrid is the evaluated default (Phase 5). The others are for comparison.",
     )
+    st.info("Evidence-only mode: no language model is called yet (agent: Phase 6).")
+    manifest = load_manifest()
+    if manifest and manifest.last_indexed_at:
+        st.caption(
+            f"Index: {len(manifest.sources)} sources, {manifest.chunking} chunks, "
+            f"last indexed {manifest.last_indexed_at:%Y-%m-%d %H:%M} UTC"
+        )
+    else:
+        st.caption("Index: not built yet (built on the first semantic/hybrid question)")
     _, github_status = load_github_source()
     github_message = (
         f"**GitHub: {github_status.mode}**  \n{github_status.detail}  \n"
@@ -81,7 +94,10 @@ if question := st.chat_input("Ask about projects, customers, policies, or work i
     with st.chat_message("user"):
         st.markdown(question)
 
-    answer = answer_with_baseline(question, EMPLOYEES[employee_id])
+    with st.spinner("Searching permitted sources..."):
+        answer = answer_with_baseline(
+            question, EMPLOYEES[employee_id], retrieval_mode=retrieval_mode
+        )
     with st.chat_message("assistant"):
         render_answer(answer)
     st.session_state.messages.append(

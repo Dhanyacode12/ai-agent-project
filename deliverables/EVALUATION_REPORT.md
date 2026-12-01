@@ -5,7 +5,7 @@
 - **Primary employee profile:** Maya Chen, Customer Success Manager
 - **Version or commit:**
 - **Model and configuration:**
-- **Embedding model:**
+- **Embedding model:** `BAAI/bge-small-en-v1.5` (local, 384 dimensions, cosine), Qdrant local mode in `data/index/`, one chunk per record
 - **Live GitHub source or local fallback:**
 - **Evaluation date:**
 
@@ -27,10 +27,10 @@ Run the same priority questions through each mode.
 | Variant | Expected sources found | Forbidden sources found | Median retrieval latency | Notes |
 | --- | --- | --- | --- | --- |
 | Lexical baseline | 14 of 15 expected source IDs (all 8 cases with expected sources except EVAL-004) | 0 | 0.17 ms | Returns 4 results for every question, so it never abstains. Database records are not searchable. |
-| Semantic with agent | | | | |
-| Hybrid with agent | | | | |
+| Semantic (retrieval only, Phase 5) | 10 of 14 indexed IDs; paraphrases 4 of 6 | 0 | 25 ms | Strong on meaning (current refund policy ranked 1st for the paraphrased question) but misses exact IDs (GH-142, DOC-ATLAS-403 in some cases). Agent results follow in Phase 8. |
+| Hybrid (retrieval only, Phase 5) | 14 of 14 indexed IDs; paraphrases 3 of 6 | 0 | 25 ms | Reciprocal Rank Fusion (k = 60) of lexical + semantic top 10. Matches lexical on supplied cases and ranks the current refund policy 1st for the paraphrased question. Missed PARA-2 in the top 4. Agent results follow in Phase 8. |
 
-**Selected default and reason:**
+**Selected default and reason:** **Hybrid** (decided 2026-11-30, Phase 5). Same recall as lexical on the 12 supplied cases (DB-CASE-481 excluded: it is answered by a database tool, not the index), better ranking for Maya's paraphrased refund question, 0 forbidden sources, and 25 ms is far below the 2-second target. Chunking comparison: whole record (15 chunks) vs 200-character chunks with 50 overlap (34 chunks); 200-character chunks made hybrid worse (13 of 14), so whole-record chunking was kept. Paraphrase cases PARA-1 to PARA-4 were added because the supplied questions reuse document wording, which favors lexical search. Source: `uv run python -m company_assistant.evaluation.compare_retrieval` → `data/generated/retrieval_comparison.json`.
 
 ## Scenario Results
 
@@ -79,8 +79,8 @@ Run on 2026-11-30 with `answer_with_baseline` and `lexical_search` over all 15 l
 ## Product and Operational Evidence
 
 - **Live GitHub connector and fallback:** (Phase 4, 2026-11-30) Live mode loaded 3 issues from `Dhanyacode12/northstar-atlas-demo`; Maya's answer cited `GH-LIVE-Dhanyacode12/northstar-atlas-demo#2` with a link to GitHub. With an unreachable repository the status was `fallback` and only the 3 local issues were used. Rate limit, 404, 502, network error and malformed records all fall back in `tests/test_github_live.py` (15 tests, no network). People Operations receives no live issues.
-- **Changed record reflected in the index:**
-- **Deleted record removed from the index:**
+- **Changed record reflected in the index:** `tests/test_indexing.py`: after editing GH-131, `sync()` reported it as updated, the old revision's chunks were deleted, and a search for the new text returned GH-131 first. Unchanged records are not re-embedded (second sync: 18 unchanged).
+- **Deleted record removed from the index:** `tests/test_indexing.py`: after removing GH-149, `sync()` reported it as removed, the manifest dropped it, and semantic search no longer returned it. A corrupt manifest or changed chunking triggers a full rebuild.
 - **Approved action:**
 - **Rejected action:**
 - **Failed action:**

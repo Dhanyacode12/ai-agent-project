@@ -4,8 +4,17 @@ from pathlib import Path
 from textwrap import shorten
 
 from company_assistant.connectors import load_all_documents_with_status
-from company_assistant.models import Answer, Citation, EmployeeContext
-from company_assistant.retrieval import lexical_search
+from company_assistant.indexing import DEFAULT_INDEX_DIR, sync
+from company_assistant.models import (
+    Answer,
+    Citation,
+    EmployeeContext,
+    RetrievalMode,
+)
+from company_assistant.search import search
+
+# Chosen in Phase 5 from data/generated/retrieval_comparison.json (DECISIONS.md).
+DEFAULT_RETRIEVAL_MODE: RetrievalMode = "hybrid"
 
 
 def _excerpt(content: str, width: int = 240) -> str:
@@ -23,6 +32,8 @@ def answer_with_baseline(
     question: str,
     employee: EmployeeContext,
     data_root: Path = Path("data/raw"),
+    retrieval_mode: RetrievalMode = DEFAULT_RETRIEVAL_MODE,
+    index_dir: Path = DEFAULT_INDEX_DIR,
 ) -> Answer:
     """Return extractive evidence from the deterministic starter retriever.
 
@@ -31,18 +42,24 @@ def answer_with_baseline(
     """
 
     documents, github_status = load_all_documents_with_status(data_root)
-    github_line = f"GitHub source: {github_status.mode} - {github_status.detail}"
-    results = lexical_search(question, documents, employee)
+    trace = [
+        "Loaded local exports",
+        f"GitHub source: {github_status.mode} - {github_status.detail}",
+    ]
+    if retrieval_mode != "lexical":
+        # Cheap when nothing changed: only fingerprints are compared.
+        trace.append(sync(documents, index_dir).summary())
+    results = search(question, documents, employee, retrieval_mode, index_dir=index_dir)
+    trace += [
+        f"Applied role filter for {employee.role}",
+        f"Returned {len(results)} {retrieval_mode} results",
+    ]
     if not results:
         return Answer(
             status="insufficient_evidence",
             text="I could not find permitted evidence for this question.",
-            trace=[
-                "Loaded local exports",
-                github_line,
-                "Applied role filter",
-                "Ran lexical search",
-            ],
+            retrieval_mode=retrieval_mode,
+            trace=trace,
         )
 
     evidence_lines = [
@@ -63,12 +80,7 @@ def answer_with_baseline(
     return Answer(
         status="evidence_found",
         text="Baseline evidence found:\n" + "\n".join(evidence_lines),
+        retrieval_mode=retrieval_mode,
         citations=citations,
-        trace=[
-            "Loaded local exports",
-            github_line,
-            f"Applied role filter for {employee.role}",
-            f"Returned {len(results)} lexical results",
-            "No language model or agent was used",
-        ],
+        trace=[*trace, "No language model or agent was used"],
     )
