@@ -110,3 +110,14 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Consequences or follow-up:** The container is a demonstration package, not production: no authentication, secret manager, backups or monitoring. Both services share the Qdrant local index; simultaneous index access from both containers could briefly conflict (low risk in a demo). Quit Docker Desktop when not in use; Docker's disk does not shrink by itself (use Clean / Purge data).
 - **Status:** Accepted
 
+### Decision: Release recommendation – demonstrate with explicit limitations
+
+- **Phase:** 10 – Decide and demonstrate
+- **Context:** The final decision must follow the evaluation evidence against the thresholds fixed before Phase 8, not the polish of the interface.
+- **Options considered:** Demonstrate; demonstrate with explicit limitations; do not demonstrate yet. Demo environment: Docker vs local `uv`. Backup if the model provider is slow or rate-limited: screenshots plus the token-free dashboard vs a screen recording vs none.
+- **Coding-agent contribution:** Claude Code summarized the evidence against each threshold, drafted the showcase and the demo script, and ran the final repository review.
+- **Evidence reviewed:** `deliverables/EVALUATION_REPORT.md` (Run 1 and Run 2, threshold check, failure analysis), Phase 9 container evidence, 78 passing offline tests.
+- **Decision and owner:** **Demonstrate with explicit limitations**, decided by Dhanya Rajendran. Both release blockers passed (0 leaks, 0 unapproved actions) and the three priority questions work, but expected evidence is 71% (< 80%), one unsupported claim occurred, the free model fails on about 10–20% of questions, and usefulness is not yet measured. The demo runs in Docker (`docker compose up`); if Groq is slow or rate-limited, screenshots taken during rehearsal and the token-free evaluation dashboard and baseline mode are used.
+- **Consequences or follow-up:** Before any real use: real authentication, a provider contract (or a self-hosted model), a more reliable model or paid tier, conflict detection for outdated commitments, a larger evaluation set with repeated runs, and measured user usefulness. During the demo, the limitations are named openly.
+- **Status:** Accepted
+
