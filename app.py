@@ -57,10 +57,26 @@ def render_answer(answer: Answer) -> None:
             st.markdown(f"- {step}")
     render_feedback(answer)
     if answer.action_proposal:
-        st.info(
-            f"Proposed action `{answer.action_proposal.proposal_id}`: "
-            "approve or reject it in the approval panel."
-        )
+        render_action_status(answer.action_proposal.proposal_id)
+
+
+def render_action_status(proposal_id: str) -> None:
+    """Show the proposal's CURRENT status, not the status when the answer arrived."""
+
+    try:
+        status = actions.get_proposal(proposal_id).status
+    except Exception:  # noqa: BLE001 - proposal store unavailable: show the id only
+        status = "unknown"
+    if status == "pending_approval":
+        st.info(f"Proposed action `{proposal_id}`: approve or reject it in the approval panel.")
+    elif status == "executed":
+        st.success(f"Action `{proposal_id}` was approved and executed.")
+    elif status == "rejected":
+        st.warning(f"Action `{proposal_id}` was rejected. Nothing was executed.")
+    elif status == "failed":
+        st.error(f"Action `{proposal_id}` was approved but failed. See the audit log.")
+    else:
+        st.caption(f"Action `{proposal_id}`: status {status}.")
 
 
 def render_feedback(answer: Answer) -> None:

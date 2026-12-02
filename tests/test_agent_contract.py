@@ -140,5 +140,28 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(result.status, "error")
 
 
+class ModelFailureFallbackTests(unittest.TestCase):
+    @staticmethod
+    def broken(question, ctx, conversation_id, history=None):
+        raise RuntimeError("connection reset")
+
+    def test_failure_shows_permitted_sources_but_stays_an_error(self):
+        with patch("company_assistant.agent.assistant.run_agent", self.broken):
+            result = answer_with_agent("refund approval threshold", EMPLOYEES["maya"],
+                                       retrieval_mode="lexical")
+        self.assertEqual(result.status, "error")  # still no answer: honest
+        self.assertIn("no answer was written", result.text)
+        self.assertIn("DOC-POLICY-401", [c.source_id for c in result.citations])
+        self.assertTrue(result.warnings)
+
+    def test_fallback_never_shows_forbidden_sources(self):
+        with patch("company_assistant.agent.assistant.run_agent", self.broken):
+            result = answer_with_agent("Atlas reconciliation compensation review",
+                                       EMPLOYEES["maya"], retrieval_mode="lexical")
+        ids = [c.source_id for c in result.citations]
+        self.assertNotIn("DOC-HR-001", ids)
+        self.assertNotIn("GH-142", ids)
+
+
 if __name__ == "__main__":
     unittest.main()

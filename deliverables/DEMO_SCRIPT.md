@@ -95,6 +95,6 @@ Also rate 5 priority answers with 👍/👎 during rehearsal, so the usefulness 
 ## Likely questions
 
 - **"Why not just tell the model not to reveal HR data?"** Prompts can be overridden, and our test fixture tries exactly that. Anything retrieved could also leak through logs. So filtering happens before retrieval, in code.
-- **"Why hybrid?"** It matched keyword search on exact IDs and beat it on paraphrased questions. For example, it ranked the current refund policy first when Maya used her own words.
+- **"Why hybrid?"** It matched keyword search on exact IDs (14 of 14; semantic 10), and with the agent it gave the best end-to-end result (13 correct behaviours vs 10 for semantic). Trade-off: on paraphrases it found one source fewer than keyword and semantic search (3 of 6 vs 4 of 6).
 - **"What if the newest message is wrong?"** The agent prefers current, official sources (the release brief, the current policy, the database) and marks archived documents.
 - **"Is it production-ready?"** No. Identity is a profile selector, the model is a free tier, and execution is simulated. Our report lists what real deployment would require.

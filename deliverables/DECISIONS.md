@@ -161,3 +161,14 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Consequences or follow-up:** Run `git clone` + `docker compose up --build` in an empty folder after the presentation.
 - **Status:** Accepted
 
+### Decision: Graceful fallback and prompt rules after the failure analysis; targeted rerun
+
+- **Phase:** After Phase 10 (improvement loop)
+- **Context:** The failure analysis showed four causes: provider errors left the employee with nothing, the agent substituted another item instead of abstaining (EVAL-011-deleted), it credited the wrong person (PARA-3), and it stated target dates as promises.
+- **Options considered:** Fallback + prompt rules with a targeted rerun (selected) vs fallback only without a rerun vs no changes before the presentation.
+- **Coding-agent contribution:** Claude Code added `_model_failed_fallback` (status stays `error`, permitted baseline results shown with a warning; 2 tests), three prompt rules, and `--cases` / `--output` options to the evaluation runner; it reran 9 cases and reviewed every answer.
+- **Evidence reviewed:** Run 3 (hybrid, 9 cases): regression cases EVAL-001 and EVAL-004 still Pass; EVAL-012-fallback improved Fail → Partial; EVAL-003 wording now says "target"; EVAL-011-deleted and PARA-3 still Fail after manual review; EVAL-002 hit a provider error and showed the fallback sources. 84 offline tests pass.
+- **Decision and owner:** Decided by Dhanya Rajendran: keep both changes (no regression, better failure handling and date wording). Run 1 remains the official result; Run 3 is reported as a before/after check, not a new score. Thresholds and scoring rules were not changed.
+- **Consequences or follow-up:** Prompt rules did not fix abstention or attribution, so the next fixes are in code: verify that the item named in the question is in the tool results, and improve paraphrase retrieval.
+- **Status:** Accepted
+

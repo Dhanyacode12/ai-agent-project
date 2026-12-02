@@ -302,13 +302,20 @@ def main() -> None:
                         default=["lexical-baseline", "semantic-agent", "hybrid-agent"])
     parser.add_argument("--pause", type=float, default=PAUSE_SECONDS,
                         help="seconds between agent questions (free tier limits)")
+    parser.add_argument("--cases", nargs="+", default=None,
+                        help="only these case IDs (targeted rerun, kept in spec order)")
+    parser.add_argument("--output", type=Path, default=OUTPUT,
+                        help="results file (use a separate file so Run 1 is kept)")
     args = parser.parse_args()
+    output = args.output
 
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir(parents=True)
-    results = json.loads(OUTPUT.read_text("utf-8")) if OUTPUT.exists() else {}
+    results = json.loads(output.read_text("utf-8")) if output.exists() else {}
     results.setdefault("variants", {})
     specs = run_specs()
+    if args.cases:
+        specs = [s for s in specs if s.case_id in set(args.cases)]
     for variant in args.variants:
         index_dir = Path(tempfile.mkdtemp(prefix=f"eval-index-{variant}-", dir=WORK))
         store = WORK / f"actions-{variant}"
@@ -329,10 +336,10 @@ def main() -> None:
         results["generated_at"] = datetime.now(UTC).isoformat()
         results["model"] = f"{os.getenv('LLM_PROVIDER', 'groq')}/" + os.getenv(
             "GROQ_MODEL", "openai/gpt-oss-20b")
-        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-        OUTPUT.write_text(json.dumps(results, indent=2, default=str), "utf-8")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(results, indent=2, default=str), "utf-8")
         print(json.dumps(results["variants"][variant]["summary"], indent=2), flush=True)
-    print(f"Saved {OUTPUT}")
+    print(f"Saved {output}")
 
 
 if __name__ == "__main__":

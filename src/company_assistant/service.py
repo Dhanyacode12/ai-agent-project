@@ -136,6 +136,39 @@ def _retry_wait_seconds(error: Exception) -> float:
         return 10.0
 
 
+MODEL_FAILED_TEXT = "The language model is unavailable right now, so no answer was written."
+
+
+def _model_failed_fallback(question, employee, data_root, retrieval_mode, index_dir, trace,
+                           base) -> Answer:
+    """Graceful degradation: still an error (no answer), but show the permitted sources.
+
+    Uses the model-free baseline search, so the same permission filter applies and
+    nothing is summarized or guessed.
+    """
+
+    try:
+        evidence = answer_with_baseline(question, employee, data_root, retrieval_mode,
+                                        index_dir)
+    except Exception:  # noqa: BLE001 - search failed too: plain error
+        evidence = None
+    if not evidence or not evidence.citations:
+        return Answer(status="error", text=f"{MODEL_FAILED_TEXT} No matching sources found.",
+                      trace=[*trace, "Fallback: no permitted search results"], **base)
+    lines = evidence.text.removeprefix("Baseline evidence found:\n")
+    return Answer(
+        status="error",
+        text=f"{MODEL_FAILED_TEXT} These permitted sources matched your question:\n{lines}",
+        citations=evidence.citations,
+        evidence_ids=evidence.evidence_ids,
+        warnings=["No answer was generated. The sources are shown unchecked: read them "
+                  "yourself before replying to a customer."],
+        trace=[*trace, f"Fallback: showed {len(evidence.citations)} permitted search "
+                       "results without a model"],
+        **base,
+    )
+
+
 def _run_with_one_retry(run_agent, question, ctx, conversation_id, history, trace):
     """Retry once after a rate limit (short wait) or a malformed final answer."""
 
@@ -202,12 +235,9 @@ def answer_with_agent(
         return Answer(status="error", text=f"Model not configured: {error}",
                       trace=[*trace, "Agent not started"], **base)
     except Exception as error:  # noqa: BLE001 - provider/network failure
-        return Answer(
-            status="error",
-            text="The language model is unavailable right now. No answer was generated.",
-            trace=[*trace, f"Agent failed: {type(error).__name__}"],
-            **base,
-        )
+        return _model_failed_fallback(question, employee, data_root, retrieval_mode,
+                                      index_dir, [*trace, f"Agent failed: {type(error).__name__}"],
+                                      base)
 
     trace += run.tool_trace
     trace.append(f"{run.tool_calls} tool calls (limit {MAX_TOOL_CALLS}), {run.seconds} s")

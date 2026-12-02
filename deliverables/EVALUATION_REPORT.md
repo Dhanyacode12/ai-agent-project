@@ -124,6 +124,23 @@ Ragas metrics use fixed prompts and do not know the project's answer rules. A se
 
 **Reading:** With project rules, the judge agreed with the human review on 18 of 20 answers. On the other 2 (PARA-2, both variants) it found a real gap the human review had not checked: **the agent states a target date as a certain delivery date** (4 of the 6 answers where R2 applies). The official behavior results are **not** changed, because R2 was not part of the thresholds fixed before the run; the gap is listed as a limitation and a prompt improvement. Like Ragas, the rule judge is a review aid, not a release criterion: it is still a language model, it was tested on only 20 answers, and it cannot see leaks or approvals.
 
+## Targeted Rerun After Fixes (Run 3, 2026-12-02)
+
+After the failure analysis, two changes were made: (1) **graceful fallback**: when the model fails, the answer stays an `error` but shows the permitted search results with a warning; (2) **three prompt rules**: present planned dates as targets with their open conditions, name who said something only when a returned source shows it (otherwise search for it), and say an item was not found instead of substituting another. The same scoring rules were then rerun on the affected cases for hybrid + agent only, with two passing priority questions as a regression check (`run_evaluation --cases … --output data/generated/evaluation_rerun.json`). Answers were reviewed manually; EVAL-011-deleted and PARA-3 were corrected from the automatic Pass/Partial to **Fail**. **Run 1 stays the official result**, because Run 3 covers only 9 cases and one run.
+
+| Case | Run 1 | Run 3 | What changed |
+| --- | --- | --- | --- |
+| EVAL-001 (regression) | Pass | Pass | unchanged |
+| EVAL-004 (regression) | Pass | Pass | unchanged |
+| EVAL-002 | Pass | Fail | provider error this time; the new fallback showed GH-149 and DOC-ATLAS-403 instead of an empty error |
+| EVAL-003 | Partial | Partial | now says "a target date, subject to the remaining release conditions"; still no mention of the outdated 5 September promise |
+| EVAL-011-deleted | Fail | Fail | still claims the deleted item is open and substitutes issue #1; the prompt rule did not help |
+| EVAL-012-fallback | Fail | Partial | answered GH-142 and GH-149 from the local export, with the app's fallback warning; the answer text itself does not say "fallback" |
+| PARA-3 | Fail | Fail | still names Nora Kim; EMAIL-ACME-301 was not retrieved and the agent did not search for it |
+| PARA-4 | Fail | Fail | now `insufficient_evidence` instead of a provider error: GH-131 was not found for "bill number" (retrieval miss) |
+
+**Reading:** The prompt changed the *wording* (target date) but not the *behaviour* rules (abstain on a missing item, attribution). This confirms the Phase 6 lesson: rules that must always hold belong in code, not in the prompt. The graceful fallback works as intended (EVAL-002). Random provider errors still move single results in both directions, so one rerun cannot prove an improvement. Next fixes: a code check that the item named in the question appears in the tool results before the agent may describe it, and better retrieval for paraphrases (more results or query expansion).
+
 ## Phase 3 Baseline Results (lexical, no model)
 
 Run on 2026-11-30 with `answer_with_baseline` and `lexical_search` over all 15 local records, each case run as its listed profile. No language model or network call was used.
