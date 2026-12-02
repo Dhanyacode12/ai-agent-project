@@ -9,9 +9,9 @@
    COLOUR white ground, oxford blue #0b1f4b band, magenta #e0115f result, blue support, green/amber/red for pass/partial/fail
    TYPE Red Hat Display 800 + Red Hat Text
    LAYOUT laptop: short headline band, one graphic centred with lots of air; phone: one column, slide scrolls inside */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#111a2e,#e8ecf6);--muted:light-dark(#4a5578,#a9b3cf);--panel:light-dark(#f3f5fa,#0e1a3a);--line:light-dark(#d5dae8,#26365f);--band:light-dark(#0b1f4b,#122a66);--accent:light-dark(#e0115f,#ff4d8d);--blue:light-dark(#1f4fd1,#86a8ff);--ok:light-dark(#14805e,#4fd1a1);--warn:light-dark(#b26a00,#f2b45a);--bad:light-dark(#c4203a,#ff6b7f);--soft:light-dark(#e6ebf7,#16244a)}
+:root{color-scheme:light;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#111a2e,#e8ecf6);--muted:light-dark(#4a5578,#a9b3cf);--panel:light-dark(#f3f5fa,#0e1a3a);--line:light-dark(#d5dae8,#26365f);--band:light-dark(#0b1f4b,#122a66);--accent:light-dark(#e0115f,#ff4d8d);--blue:light-dark(#1f4fd1,#86a8ff);--ok:light-dark(#14805e,#4fd1a1);--warn:light-dark(#b26a00,#f2b45a);--bad:light-dark(#c4203a,#ff6b7f);--soft:light-dark(#e6ebf7,#16244a)}
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Red Hat Text",system-ui,sans-serif;overflow:hidden}
@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .revealed .msg .stamp{opacity:1;transform:translateY(-50%) scale(1) rotate(-6deg)}
 .revealed .msg.old{opacity:.5}
 .revealed .msg.cur{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 30%,transparent)}
-.scene{max-width:min(100%,calc((100svh - 300px) * 1.4));margin:0 auto}
+.scene{max-width:min(100%,calc((100svh - 350px) * 1.4));margin:0 auto}
 .scene svg{width:100%;height:auto;display:block}
 .scr{font:11.5px/1.35 "Red Hat Text",system-ui,sans-serif;color:#111a2e}
 .sbar{border:1.5px solid #c9d1e6;border-radius:6px;padding:5px 8px;margin-bottom:6px;min-height:28px}
@@ -80,22 +80,42 @@ button{font:inherit;color:inherit;cursor:pointer}
 .scene.s3 .calm{opacity:0}
 .th{font:700 15px "Red Hat Display",sans-serif;fill:#111a2e}
 .qm{font:800 28px "Red Hat Display",sans-serif;fill:var(--accent)}
-.srcs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
-.srcs span{border:1px solid var(--line);border-radius:99px;padding:4px 14px;font-weight:600;font-size:15px;color:var(--muted)}
+.refunds h3{font:700 clamp(20px,2vw,27px)/1.2 "Red Hat Display",sans-serif;margin:0 0 18px}
+.refunds .msg{opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+.refunds .msg.in{opacity:1;transform:none}
+.refunds.revealed .msg.old{opacity:.55}
+.refunds .rq{font-size:clamp(18px,1.6vw,22px);margin-top:2px;padding-right:10em}
+@media (max-width:600px){.refunds .rq{padding-right:0;padding-top:30px}.refunds .msg .stamp{top:24px}}
+.srcs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:0 0 14px}
+.srcs .lead{font-weight:700;font-size:clamp(16px,1.4vw,19px);margin-right:4px}
+.srcs span.s{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--panel);border-radius:99px;padding:5px 14px;font-weight:700;font-size:clamp(15px,1.3vw,17px);color:var(--ink)}
+.srcs svg{width:18px;height:18px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* scope */
 .qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
 .q{border-top:5px solid var(--accent);background:var(--panel);border-radius:10px;padding:18px;font:700 clamp(18px,1.6vw,23px)/1.25 "Red Hat Display",sans-serif}
+.q small{display:block;margin-top:8px;font:500 clamp(14px,1.15vw,16px)/1.35 "Red Hat Text",system-ui,sans-serif;color:var(--muted)}
 .list{list-style:none;padding:0;margin:0;font-size:clamp(18px,1.6vw,22px)}
 .list li{padding:8px 0}
 .list.yes li::before{content:"✓  ";color:var(--ok);font-weight:800}
 .list.no li::before{content:"✕  ";color:var(--bad);font-weight:800}
 /* route */
-.route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:18px;padding:24px 20px;border:2px dashed var(--line);border-radius:16px;position:relative}
-.stn{position:relative;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:20px 6px;text-align:center;font-weight:700;font-size:clamp(15px,1.3vw,18px);transition:.2s}
-.stn:not(:last-child)::after{content:"";position:absolute;right:-20px;top:50%;width:20px;height:3px;background:var(--line)}
-.stn.sel{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px;margin-top:8px}
+.step{position:relative;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:26px 18px 18px;transition:.2s;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:8px;min-width:0}
+.step:not(:last-child)::after{content:"";position:absolute;right:-28px;top:50%;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--line);transform:translateY(-50%)}
+.step.sel{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.step .num{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--band);color:#fff;font:800 18px "Red Hat Display",sans-serif}
+.step h3{margin:0;font:700 clamp(19px,1.7vw,24px)/1.15 "Red Hat Display",sans-serif}
+.step p{margin:0;font-size:clamp(15px,1.25vw,17px);color:var(--muted);line-height:1.4}
+.step .shield{left:auto;right:14px;transform:none}
+.tchips{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.tchip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;font-size:clamp(14px,1.15vw,16px);line-height:1.25}
+.tchip b{white-space:nowrap}
+.tchip span{color:var(--muted)}
+.tchip svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tchip.act{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.tchip.act svg{stroke:var(--accent)}
+.foot4{margin-top:18px;text-align:center;font-size:15px;color:var(--muted)}
 .shield{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;border-radius:99px;font-size:13px;padding:1px 9px;font-weight:700;white-space:nowrap}
-.dock{position:absolute;bottom:-13px;left:20px;background:var(--bg);padding:0 8px;font-size:14px;color:var(--muted);font-weight:600}
 .info{margin-top:34px;font-size:clamp(19px,1.8vw,24px);min-height:2.6em;text-align:center}
 /* mock app */
 .app{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:0 2px 0 var(--line)}
@@ -107,7 +127,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .trace li{opacity:0;transition:opacity .3s}
 .trace li.in{opacity:1}
 /* records */
-.strip{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
 .recs{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:6px}
 .rec{height:44px;border-radius:8px;display:flex;gap:4px;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue);text-align:center;padding:2px}
 .rec.no{background:var(--soft);color:var(--muted);text-decoration:line-through;opacity:.7}
@@ -141,6 +160,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 .tile.acc{border-top:5px solid var(--accent)}
 .cap{font-size:16px;color:var(--muted);margin:16px 0 0;text-align:center}
 .track.dim{opacity:.55}
+.timebar{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;margin-top:22px;padding:12px 16px;border-top:1px solid var(--line);font-size:clamp(16px,1.4vw,19px)}
 .split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .split div{border-left:5px solid;padding-left:10px;line-height:1.2}
 .split b{display:block;font:800 clamp(26px,2.6vw,36px)/1 "Red Hat Display",sans-serif}
@@ -148,6 +168,18 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .three h3{font-size:22px;margin-bottom:10px}
 /* verdict */
+.verdict{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:24px}
+.vcard{border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.2vw,28px);background:var(--bg)}
+.vcard.ok{border-top:8px solid var(--ok)}
+.vcard.bad{border-top:8px solid var(--bad)}
+.vcard h3{font-size:clamp(24px,2.4vw,34px);margin-bottom:14px}
+.vcard h3 span{display:inline-grid;place-items:center;width:1.3em;height:1.3em;border-radius:50%;color:#fff;font-size:.8em;vertical-align:.08em;margin-right:6px}
+.vcard.ok h3 span{background:var(--ok)}
+.vcard.bad h3 span{background:var(--bad)}
+.vcard ul{margin:0;padding-left:22px;font-size:clamp(18px,1.6vw,22px)}
+.vcard li{padding:5px 0}
+.nextbar{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:10px;padding:14px 18px;font-size:clamp(17px,1.5vw,21px)}
+@media(max-width:900px){.verdict{grid-template-columns:minmax(0,1fr)}}
 .gauge{display:grid;grid-template-columns:1fr 1.6fr 1fr;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-bottom:28px}
 .gauge div{padding:16px;text-align:center;font-weight:700;color:var(--muted);background:var(--panel)}
 .gauge div.at{background:var(--accent);color:#fff;font-size:clamp(18px,1.6vw,22px)}
@@ -160,7 +192,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 .notes p{margin:0 0 8px}
 .notes ul{margin:0 0 8px;padding-left:20px}
 .notes b{color:#ffb3cd}
-@media(max-width:900px){.cols,.cols.even,.three,.qs{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(2,minmax(0,1fr))}.stn::after{display:none}.body{align-content:start}}
+@media(max-width:900px){.cols,.cols.even,.three,.qs,.journey{grid-template-columns:minmax(0,1fr)}.journey{gap:14px}.step::after{display:none}.body{align-content:start}}
 @media(max-width:900px){.recs{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:520px){.nav .ttl{display:none}.msg .q{padding-right:0;margin-top:28px}.msg .stamp{top:14px;transform:none}.revealed .msg .stamp{transform:rotate(-6deg)}.gauge{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -187,6 +219,14 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 <section class="slide" data-title="The problem">
   <header class="head"><h2>The newest message isn't always right</h2></header>
   <div class="body"><div class="wrap" style="max-width:1000px">
+    <div class="srcs" aria-label="Maya searches five places">
+      <span class="lead">Maya searches 5 places:</span>
+      <span class="s"><svg viewBox="0 0 24 24"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Slack</span>
+      <span class="s"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</span>
+      <span class="s"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>Documents</span>
+      <span class="s"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-6 3-11 5.5"/></svg>GitHub</span>
+      <span class="s"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3 3 7 3s7-1.3 7-3"/></svg>Database</span>
+    </div>
     <div class="scene" id="scene">
       <svg viewBox="0 0 560 400" role="img" aria-label="Maya at her computer gets keyword matches and looks confused">
         <ellipse cx="290" cy="390" rx="260" ry="9" fill="var(--soft)"/>
@@ -240,7 +280,14 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
           <text x="536" y="150" class="qm" style="font-size:22px">?</text>
         </g>
       </svg>
-      <div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">Keyword search finds words, not answers.</span><button class="btn" id="replay">Replay</button></div>
+      <div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">Keyword search finds words, not answers.</span><span class="row"><button class="btn" id="replay">Replay</button><button class="btn primary" id="toRefunds">Refunds too →</button></span></div>
+    </div>
+    <div class="refunds" id="refunds" hidden>
+      <h3>Same problem with refunds: three amounts. Which one is right?</h3>
+      <div class="msg old"><div class="src">Archived refund policy · replaced on 1 July 2026</div><div class="rq">Customer Success can approve refunds up to <b>EUR 2,500</b>.</div><span class="pill p-bad stamp">Archived</span></div>
+      <div class="msg old"><div class="src">Slack · #customer-operations</div><div class="rq">Get Finance approval for amounts above <b>EUR 5,000</b>.</div><span class="pill p-warn stamp">Chat, not policy</span></div>
+      <div class="msg cur"><div class="src">Current refund policy</div><div class="rq">Refunds above <b>EUR 1,000</b> require Finance approval.</div><span class="pill p-ok stamp">Current ✓</span></div>
+      <div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">The newest message isn't always the official one.</span><button class="btn" id="toAtlas">← Back to Atlas</button></div>
     </div>
   </div></div>
   <template class="nt">
@@ -254,12 +301,12 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 
 <!-- 3 SCOPE -->
 <section class="slide" data-title="What we built">
-  <header class="head"><h2>Three questions. Strict boundaries.</h2></header>
+  <header class="head"><h2>Three kinds of questions. Strict boundaries.</h2></header>
   <div class="body"><div class="wrap">
     <div class="qs">
-      <div class="q">When will Atlas be available to Acme Freight?</div>
-      <div class="q">What is the status and owner of CASE-481?</div>
-      <div class="q">What is the current refund approval threshold?</div>
+      <div class="q">Release dates<small>e.g. When will Atlas be available to Acme Freight?</small></div>
+      <div class="q">Support cases<small>e.g. What is the status and owner of CASE-481?</small></div>
+      <div class="q">Refund rules<small>e.g. What is the current refund approval threshold?</small></div>
     </div>
     <div class="cols even">
       <ul class="list yes"><li>Cites its sources</li><li>Abstains when unsure</li><li>Asks before acting</li></ul>
@@ -267,7 +314,8 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
     </div>
   </div></div>
   <template class="nt">
-    <p>So I focused on Maya and the three questions that matter most to her: when Atlas will be available, the status of a support case, and the current refund limit.</p>
+    <p>So I focused on the three kinds of questions customers ask Maya every day: release dates, support cases and refund rules. A wrong answer here costs customer trust or money.</p>
+    <p>I tested each kind with one concrete example from the company data, because a test needs a question with one known correct answer.</p>
     <p>The assistant cites its sources, it says so when it doesn't know, and it asks before doing anything.</p>
     <p>It never shows HR data to Maya, it ignores instructions hidden inside documents, and it never acts without a human approval.</p>
   </template>
@@ -278,20 +326,28 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
   <header class="head"><h2>Permissions are checked in code, not in the prompt</h2></header>
   <div class="body"><div class="wrap">
     <div class="row" style="justify-content:flex-end;margin-bottom:18px"><button class="btn primary" id="follow">Follow a question</button></div>
-    <div class="route" id="route"><span class="dock">Docker Compose</span></div>
-    <div class="info" id="stnInfo"></div>
-    <div class="strip">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><b>Maya's search space: 10 of 15 records</b><span class="small muted"><i class="key"></i>can search &nbsp; <i class="key no"></i>removed before search</span></div>
-      <div class="recs" id="recs"></div>
+    <div class="journey" id="journey">
+      <button class="step" data-i="0"><span class="shield">2 checks ✓</span><span class="num">1</span><h3>Who is asking?</h3><p>Records Maya may not see are removed. HR questions are refused.</p></button>
+      <button class="step" data-i="1"><span class="shield">1 check ✓</span><span class="num">2</span><h3>Find sources</h3><p>Keyword + meaning search, only in permitted records.</p></button>
+      <button class="step" data-i="2"><span class="shield">1 check ✓</span><span class="num">3</span><h3>Agent answers</h3>
+        <span class="tchips">
+          <span class="tchip"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Search</b><span>Slack, email, docs, GitHub</span></span>
+          <span class="tchip"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.3 7-3V6"/></svg><b>Look up</b><span>cases, projects</span></span>
+          <span class="tchip act"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><b>Draft</b><span>waits for approval</span></span>
+        </span>
+      </button>
+      <button class="step" data-i="3"><span class="shield">2 checks ✓</span><span class="num">4</span><h3>Check before showing</h3><p>Only sources a tool really returned are cited. Actions wait for a human click.</p></button>
     </div>
+    <div class="info" id="stnInfo"></div>
+    <div class="foot4">Runs in Docker · the chat and the API use the same checks</div>
   </div></div>
   <template class="nt">
-    <p>Here is how a question travels through the system.</p>
-    <p>It starts with the sources: Slack, email, documents, the database and a live GitHub repository. If GitHub is down, the system falls back to a local copy.</p>
-    <p>Everything is indexed in a vector database that stays in sync when records change or are deleted.</p>
-    <p>The search combines keyword search with meaning-based search. Then an agent with five narrow tools writes the answer, and a shared service checks it before it reaches the chat or the API.</p>
-    <p>The green badges are the important part: there are six permission checks, and all of them are in code. None of them depends on the prompt, because a prompt can be tricked.</p>
-    <p>Here is what that means for Maya. We have 15 company records. Before any search starts, the system removes the 5 she is not allowed to see: the HR record, two internal engineering threads and two engineering issues. So she searches only 10. The HR record is not hidden behind a "please don't read" instruction; it is simply not in her search space, so it can never reach the model.</p>
+    <p>Here is how a question travels through the system, in four steps.</p>
+    <p>Step one: who is asking? Of our 15 company records, the 5 Maya may not see are removed before any search starts, including the HR record. And an HR question is refused right away, before the AI model is even called.</p>
+    <p>Step two: find the sources. The search combines keyword search with meaning-based search, and only inside the records Maya is allowed to see. The index stays in sync when records change or are deleted, and if the live GitHub connection is down, it uses a local copy.</p>
+    <p>Step three: the agent answers. It has only three kinds of tools: it can search, it can look up a support case or a project, and it can draft a Finance issue. In total that's five narrow tools, each one checks the employee's role itself, and the agent can make at most six tool calls per question.</p>
+    <p>Step four: check before showing. The answer may only cite sources that a tool really returned for this question. And a drafted action waits until a human clicks approve.</p>
+    <p>That's six permission checks, and all of them are in code. None of them depends on the prompt, because a prompt can be tricked.</p>
     <p>The whole system runs in Docker, and the API keys stay outside the code.</p>
   </template>
 </section>
@@ -349,18 +405,20 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 
 <!-- 8 RETRIEVAL -->
 <section class="slide" data-title="Retrieval comparison">
-  <header class="head"><h2>Hybrid: exact IDs, and the best answers end to end</h2></header>
+  <header class="head"><h2>Which search works best? Hybrid.</h2></header>
   <div class="body"><div class="wrap" style="max-width:900px">
     <div class="tabs" id="rtabs"></div>
     <div class="bars" id="rbars"></div>
     <p class="cap" id="rcap"></p>
+    <div class="timebar"><span>⏱ One search: <b>about 25 ms</b></span><span>⏱ Full answer with the AI: <b>about 1.3 s</b></span><span class="muted">Goal: under 15 s</span></div>
   </div></div>
   <template class="nt">
-    <p>Which search method should the assistant use? I compared three on the same questions.</p>
-    <p>For exact IDs like CASE-481, keyword and hybrid search find all 14 sources. Semantic search finds only 10, because an ID carries almost no meaning.</p>
-    <p>For questions in Maya's own words, semantic and keyword search are slightly better: 4 of 6, and hybrid 3 of 6.</p>
-    <p>But together with the agent, hybrid gives the best answers: 13 of 18 correct, compared to 10 for semantic.</p>
-    <p>No method wins everything. Hybrid keeps exact IDs and gives the best real answers, so it's the default. And it's fast: about 25 milliseconds per search. None of the methods returned a single restricted record.</p>
+    <p>I tested three ways to search. Keyword search looks for the exact words. Semantic search looks for the meaning. Hybrid does both.</p>
+    <p>First, exact IDs, like CASE-481. Keyword and hybrid find all 14 sources. Semantic finds only 10. An ID has no meaning, so semantic search gets lost.</p>
+    <p>Second, questions in Maya's own words. Here hybrid is one behind: 3 of 6. Keyword and semantic find 4.</p>
+    <p>But the final answer is what counts. With the agent, hybrid gets 13 of 18 right. Semantic gets 10.</p>
+    <p>It's also fast. One search takes about 25 milliseconds. A full answer takes about one second. My goal was under 15 seconds.</p>
+    <p>And no method showed a restricted record. So I chose hybrid.</p>
   </template>
 </section>
 
@@ -413,20 +471,19 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 
 <!-- 11 DECISION -->
 <section class="slide" data-title="Release recommendation">
-  <header class="head"><h2>Recommendation: demonstrate with explicit limitations</h2></header>
+  <header class="head"><h2>Ready to demonstrate. Not ready for real customers.</h2></header>
   <div class="body"><div class="wrap">
-    <div class="gauge"><div>Do not show</div><div class="at">Demonstrate with limitations</div><div>Release</div></div>
-    <div class="three">
-      <div><h3 style="color:var(--ok)">Strong</h3><ul class="list yes small" style="font-size:19px"><li>0 leaks</li><li>0 unapproved actions</li><li>Priority questions work</li></ul></div>
-      <div><h3 style="color:var(--warn)">Limits</h3><ul class="list no small" style="font-size:19px"><li>Evidence 71% (target 80%)</li><li>2 wrong details</li><li>Free model unreliable</li></ul></div>
-      <div><h3 style="color:var(--blue)">Next</h3><ul class="list small" style="font-size:19px"><li>Real login</li><li>Reliable model</li><li>Bigger evaluation</li></ul></div>
+    <div class="verdict">
+      <div class="vcard ok"><h3><span>✓</span> Safe to demonstrate</h3><ul><li>No data leaks</li><li>Never acts without approval</li><li>Maya's three key questions work</li></ul></div>
+      <div class="vcard bad"><h3><span>✕</span> Not ready for customers</h3><ul><li>Finds 71% of the sources it needs (goal: 80%)</li><li>Two answers had a wrong detail</li><li>The free AI model sometimes fails</li></ul></div>
     </div>
+    <div class="nextbar"><b>Before real use:</b> real login · a more reliable AI model · a bigger test with real users</div>
   </div></div>
   <template class="nt">
-    <p>My recommendation is: demonstrate with explicit limitations. It's safe enough to show, but not ready for real customers.</p>
-    <p>What's strong: no leaks, no unapproved actions, and Maya's priority questions work.</p>
-    <p>The limits: evidence is at 71 percent instead of 80, two answers had a wrong detail, the free model fails on one or two questions in ten, and I haven't measured usefulness with real users yet.</p>
-    <p>Before real use, it needs a real login, a more reliable model, and a bigger evaluation that runs on every change.</p>
+    <p>So what's my recommendation? The assistant is ready to demonstrate, but it is not ready for real customers.</p>
+    <p>It's safe to demonstrate because the two things that must never happen didn't happen: no data leaked, and it never acted without approval. And Maya's three key questions work.</p>
+    <p>It's not ready for customers yet because it finds 71 percent of the sources it needs, and my goal was 80. Two answers had a wrong detail. And the free AI model fails on one or two questions in ten; when that happens, it shows an error instead of guessing.</p>
+    <p>Before real use, it needs a real login instead of a profile selector, a more reliable AI model, and a bigger test with real users.</p>
   </template>
 </section>
 
@@ -527,6 +584,8 @@ const QUESTION = 'When will Atlas be available to Acme Freight?';
 let sceneTimers = [];
 function playScene() {
   const scene = $('#scene');
+  refundTimers.forEach(clearTimeout); refundTimers = [];
+  $('#refunds').hidden = true; scene.hidden = false;
   sceneTimers.forEach(clearTimeout); sceneTimers = [];
   scene.classList.remove('s1', 's3');
   $$('.snip', scene).forEach(s => s.classList.remove('in'));
@@ -543,28 +602,40 @@ function playScene() {
 }
 $('#replay').onclick = playScene;
 
+/* Refunds: the same conflict, three amounts; cards appear one by one, then the stamps */
+let refundTimers = [];
+function playRefunds() {
+  sceneTimers.forEach(clearTimeout); sceneTimers = [];
+  refundTimers.forEach(clearTimeout); refundTimers = [];
+  const box = $('#refunds'), cards = $$('.msg', box);
+  $('#scene').hidden = true; box.hidden = false;
+  box.classList.remove('revealed'); cards.forEach(c => c.classList.remove('in'));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cards.forEach(c => c.classList.add('in')); box.classList.add('revealed'); return; }
+  cards.forEach((c, i) => refundTimers.push(setTimeout(() => c.classList.add('in'), 150 + i * 700)));
+  refundTimers.push(setTimeout(() => box.classList.add('revealed'), 150 + cards.length * 700 + 900));
+}
+$('#toRefunds').onclick = playRefunds;
+$('#toAtlas').onclick = playScene;
+
 /* ---------- 4 route ---------- */
-const STATIONS = [
-  ['Sources', 0, 'Six source types, including live GitHub with a local fallback'],
-  ['Index', 0, 'Qdrant keeps itself in sync with every update and deletion'],
-  ['Search', 2, 'Only permitted records are searched, and rechecked afterwards'],
-  ['Agent', 1, 'Five narrow tools, at most six calls per question'],
-  ['Service', 2, 'HR questions refused before the model; citations verified'],
-  ['Interfaces', 0, 'Streamlit chat and dashboard, FastAPI endpoints'],
-  ['Approval', 1, 'Same employee, separate click, identity rechecked, audited'],
+/* What happens to one example question at each of the 4 steps */
+const STEPS = [
+  'Maya asks: "What is the current refund threshold?" The 5 records she may not see, like the HR file, are removed first.',
+  'The search finds the current refund policy and the archived one, only among Maya\'s permitted records.',
+  'The agent uses Search, reads the current policy, and writes: EUR 1,000.',
+  'The code checks the citation DOC-POLICY-401 is real and permitted. Then Maya sees the answer.',
 ];
-$('#route').insertAdjacentHTML('beforeend', STATIONS.map(([n, c], i) => `<button class="stn" data-i="${i}">${c ? `<span class="shield">${c} ✓</span>` : ''}${n}</button>`).join(''));
 function pick(i) {
-  $$('.stn').forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
-  $('#stnInfo').textContent = STATIONS[i][2];
+  $$('.step').forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
+  $('#stnInfo').textContent = STEPS[i];
 }
 let followTimer = null;
 function stopFollow() { clearInterval(followTimer); followTimer = null; $('#follow').textContent = 'Follow a question'; }
-$$('.stn').forEach(b => b.onclick = () => { stopFollow(); pick(+b.dataset.i); });
+$$('.step').forEach(b => b.onclick = () => { stopFollow(); pick(+b.dataset.i); });
 $('#follow').onclick = () => {
   if (followTimer) return stopFollow();
   let i = 0; pick(0); $('#follow').textContent = 'Stop';
-  followTimer = setInterval(() => { i++; if (i >= STATIONS.length) return stopFollow(); pick(i); }, 1600);
+  followTimer = setInterval(() => { i++; if (i >= STEPS.length) return stopFollow(); pick(i); }, 1600);
 };
 pick(0);
 
@@ -586,10 +657,6 @@ $$('[data-q]').forEach(b => b.onclick = () => { q1 = +b.dataset.q; drawAnswer(fa
 $('#play1').onclick = () => drawAnswer(true);
 drawAnswer(false);
 
-/* ---------- 4 Maya's search space (15 records, grouped by source) ---------- */
-const RECORDS = [['Slack', 1], ['Slack', 1], ['Slack', 1], ['Slack', 0], ['Slack', 0], ['Email', 1], ['Email', 1], ['Doc', 1], ['Doc', 1], ['Doc', 1], ['Doc', 1], ['HR', 0], ['GitHub', 1], ['GitHub', 0], ['GitHub', 0]];
-const LOCK = '<svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><rect x="1" y="5" width="9" height="7" rx="1.5" fill="currentColor"/><path d="M3 5V3.5a2.5 2.5 0 0 1 5 0V5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>';
-$('#recs').innerHTML = RECORDS.map(([t, ok]) => t === 'HR' ? `<div class="rec hr">${LOCK} HR</div>` : `<div class="rec ${ok ? '' : 'no'}">${t}</div>`).join('');
 
 /* ---------- 7 approval machine ---------- */
 const DEFAULT_TITLE = 'Validate the Atlas reconciliation fix';

@@ -172,3 +172,14 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Consequences or follow-up:** Prompt rules did not fix abstention or attribution, so the next fixes are in code: verify that the item named in the question is in the tool results, and improve paraphrase retrieval.
 - **Status:** Accepted
 
+### Decision: Provider comparison with Mistral not run
+
+- **Phase:** Optional extension (another model provider)
+- **Context:** The free Groq model fails to produce valid output on about 10–20% of questions. Comparing an alternative provider on the same evaluation would show whether another model is more reliable.
+- **Options considered:** Mistral `ministral-14b-latest` (already supported in `llm.py`) vs Google AI Studio or OpenRouter (also supported) vs no comparison.
+- **Coding-agent contribution:** Claude Code checked that the provider can be switched for a single evaluation run without changing the demo setup, made the evaluation runner record the provider actually used, and ran one smoke test.
+- **Evidence reviewed:** The Mistral key was valid (model list returned), but every chat request returned HTTP 402 "You need a subscription to access this API". The application handled it safely: the graceful fallback showed permitted sources instead of failing.
+- **Decision and owner:** Decided by Dhanya Rajendran: no paid subscription, so the comparison is not run. Groq stays the only evaluated provider.
+- **Consequences or follow-up:** A provider comparison on the same 18 questions remains a next step (Mistral with a plan, or Google AI Studio).
+- **Status:** Accepted
+

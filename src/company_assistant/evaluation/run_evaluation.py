@@ -334,8 +334,10 @@ def main() -> None:
                       + f"  {seconds:.1f}s", flush=True)
         results["variants"][variant] = {"summary": summarize(rows), "cases": rows}
         results["generated_at"] = datetime.now(UTC).isoformat()
-        results["model"] = f"{os.getenv('LLM_PROVIDER', 'groq')}/" + os.getenv(
-            "GROQ_MODEL", "openai/gpt-oss-20b")
+        from company_assistant.llm import PROVIDERS
+        provider = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+        results["model"] = f"{provider}/" + os.getenv(
+            f"{provider.upper()}_MODEL", PROVIDERS.get(provider, ("", "?"))[1])
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(results, indent=2, default=str), "utf-8")
         print(json.dumps(results["variants"][variant]["summary"], indent=2), flush=True)
