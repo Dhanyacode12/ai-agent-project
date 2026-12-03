@@ -306,7 +306,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
   <template class="nt">
     <p>Meet Maya Chen, a Customer Success Manager. A customer asks her: when will Atlas be available? To answer, she has to search Slack, email, documents, GitHub and the support database.</p>
     <p>With a normal keyword search, she gets every sentence that contains "Atlas" or "Acme". Her own old email says 5 September. A Slack decision says 18 September. And one result is about a completely different support case.</p>
-    <p>So she has words, but no answer. The official answer is in the release brief: the approved target is 18 September.</p>
+    <p>So she has words, but no answer. The official answer is in the release brief: the approved target is 18 September. It's a target, not a promise: it still depends on the bug fix and Finance validation.</p>
     <p>It's the same with refunds: an archived policy says 2,500 euros, a Slack message says 5,000, and the current policy says 1,000.</p>
     <p>A wrong date costs customer trust. A wrong refund costs money. And a leak of HR data is a legal risk.</p>
   </template>
@@ -329,7 +329,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
   <template class="nt">
     <p>So I focused on the three kinds of questions customers ask Maya every day: release dates, support cases and refund rules. A wrong answer here costs customer trust or money.</p>
     <p>I tested each kind with one concrete example from the company data, because a test needs a question with one known correct answer.</p>
-    <p>The assistant cites its sources, it says so when it doesn't know, and it asks before doing anything.</p>
+    <p>For every kind of question, the assistant cites its sources, it says so when it doesn't know, and it asks before doing anything. For example, for Atlas it should say: the current target is 18 September, and show where that comes from.</p>
     <p>It never shows HR data to Maya, it ignores instructions hidden inside documents, and it never acts without a human approval.</p>
   </template>
 </section>
@@ -412,7 +412,8 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
     <p>It doesn't create anything yet. It drafts a proposal with the exact content and waits.</p>
     <p>If I type "approve it" in the chat, nothing happens: the agent has no tool to approve.</p>
     <p>Approval is a separate button. I can edit the title first, then approve. The system checks again that I am the person who asked, and only then executes. In this prototype, the execution is simulated.</p>
-    <p>Every step goes into an audit log, and another employee can't even see this proposal.</p>
+    <p>Only the Approve button works, and only for the person who asked. Another employee, like Omar, can't see or approve this proposal.</p>
+    <p>Every step goes into an audit log: proposed, edited, approved or rejected.</p>
   </template>
 </section>
 
@@ -431,7 +432,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
     <p>First, exact IDs, like CASE-481. Keyword and hybrid find all 14 sources. Semantic finds only 10. An ID has no meaning, so semantic search gets lost.</p>
     <p>Second, questions in Maya's own words. Here hybrid is one behind: 3 of 6. Keyword and semantic find 4.</p>
     <p>But the final answer is what counts. With the agent, hybrid gets 13 of 18 right. Semantic gets 10.</p>
-    <p>It's also fast. One search takes about 25 milliseconds. A full answer takes about one second. My goal was under 15 seconds.</p>
+    <p>And it's fast enough. One search takes about 25 milliseconds. A full answer with the AI takes about 1.3 seconds. My goal was under 15 seconds.</p>
     <p>And no method showed a restricted record. So I chose hybrid.</p>
   </template>
 </section>
@@ -458,8 +459,8 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
   <template class="nt">
     <p>Then I evaluated the whole system on 18 test questions, with targets I set before running anything.</p>
     <p>The assistant answered 13 of 18 correctly. One answer was incomplete: the right date, but no warning about Maya's old promise. Two answers were wrong: once it said a deleted item was still open, and once it named the wrong person. And twice the free model returned output we couldn't read, so the system showed an error instead of guessing.</p>
-    <p>The two release blockers are clean: zero permission leaks and zero actions without approval. The priority questions found all their sources.</p>
-    <p>The one target I missed is overall evidence: 71 percent, against a target of 80.</p>
+    <p>The two release blockers are clean: zero permission leaks and zero actions without approval. That's why it's safe to demonstrate. The priority questions found all their sources.</p>
+    <p>The one target I missed: it found 71 percent of the sources it needs. My target was 80.</p>
     <p>Keyword search alone never writes answers, so it can't pass this test, even though it finds most of the sources.</p>
   </template>
 </section>
