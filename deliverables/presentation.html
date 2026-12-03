@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .revealed .msg .stamp{opacity:1;transform:translateY(-50%) scale(1) rotate(-6deg)}
 .revealed .msg.old{opacity:.5}
 .revealed .msg.cur{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 30%,transparent)}
-.scene{max-width:min(100%,calc((100svh - 350px) * 1.4));margin:0 auto}
+.scene{max-width:min(100%,calc((100svh - 400px) * 1.4));margin:0 auto}
 .scene svg{width:100%;height:auto;display:block}
 .scr{font:11.5px/1.35 "Red Hat Text",system-ui,sans-serif;color:#111a2e}
 .sbar{border:1.5px solid #c9d1e6;border-radius:6px;padding:5px 8px;margin-bottom:6px;min-height:28px}
@@ -167,6 +167,17 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 .split span{font-size:15px;color:var(--muted)}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .three h3{font-size:22px;margin-bottom:10px}
+.rg-wrap{overflow-x:auto;margin-top:22px}
+.rg{width:100%;max-width:900px;margin:0 auto;border-collapse:collapse;font-size:clamp(18px,1.7vw,23px)}
+.rg th,.rg td{padding:14px 18px;border-bottom:1px solid var(--line);text-align:center}
+.rg thead th{font-weight:700;border-bottom:2px solid var(--ink)}
+.rg tbody th{text-align:left;font-weight:600}
+.rg tbody th small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.rg td{font-weight:700;font-variant-numeric:tabular-nums}
+.rg td.hi{color:var(--accent)}
+.rg-cap{text-align:center;font-size:15px;color:var(--muted);margin:8px 0 0}
+.footline{text-align:center;font-weight:700;font-size:clamp(16px,1.45vw,20px);margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.title .fict{font-size:15px;color:#aab8e3;margin:12px 0 0}
 /* verdict */
 .verdict{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:24px}
 .vcard{border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.2vw,28px);background:var(--bg)}
@@ -207,6 +218,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
     <h1>Northstar Assistant</h1>
     <p>Trusted answers for Customer Success</p>
     <div class="who">Dhanya Rajendran<br>3 December 2026</div>
+    <p class="fict">Northstar Labs is a fictional company, and all the data is synthetic.</p>
   </div>
   <template class="nt">
     <p>Hello, I'm Dhanya. Today I'll show you the Northstar Assistant, an internal assistant for Customer Success.</p>
@@ -289,6 +301,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
       <div class="msg cur"><div class="src">Current refund policy</div><div class="rq">Refunds above <b>EUR 1,000</b> require Finance approval.</div><span class="pill p-ok stamp">Current ✓</span></div>
       <div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">The newest message isn't always the official one.</span><button class="btn" id="toAtlas">← Back to Atlas</button></div>
     </div>
+    <p class="footline">A wrong date costs customer trust. A wrong refund costs money. And a leak of HR data is a legal risk.</p>
   </div></div>
   <template class="nt">
     <p>Meet Maya Chen, a Customer Success Manager. A customer asks her: when will Atlas be available? To answer, she has to search Slack, email, documents, GitHub and the support database.</p>
@@ -411,6 +424,7 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
     <div class="bars" id="rbars"></div>
     <p class="cap" id="rcap"></p>
     <div class="timebar"><span>⏱ One search: <b>about 25 ms</b></span><span>⏱ Full answer with the AI: <b>about 1.3 s</b></span><span class="muted">Goal: under 15 s</span></div>
+    <p class="footline">I chose hybrid because it finds exact IDs like keyword search and gives the most correct final answers: 13 of 18.</p>
   </div></div>
   <template class="nt">
     <p>I tested three ways to search. Keyword search looks for the exact words. Semantic search looks for the meaning. Hybrid does both.</p>
@@ -452,20 +466,26 @@ input.t{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6
 
 <!-- 10 SECOND OPINION -->
 <section class="slide" data-title="Second opinion">
-  <header class="head"><h2>Automatic judges help, but don't decide</h2></header>
+  <header class="head"><h2>Second opinion: Ragas scores</h2></header>
   <div class="body"><div class="wrap">
-    <div class="three">
-      <div class="tile acc"><div class="n">1</div><b>missed error found</b><p class="small muted" style="margin:6px 0 0">Ragas</p></div>
-      <div class="tile bad"><div class="n">0.0 / 1.0</div><b>same answer, two scores</b><p class="small muted" style="margin:6px 0 0">Ragas</p></div>
-      <div class="tile ok"><div class="n">18/20</div><b>agree with human review</b><p class="small muted" style="margin:6px 0 0">Project-rules judge</p></div>
+    <div class="rg-wrap">
+      <table class="rg">
+        <thead><tr><th>Ragas score (0 to 1)</th><th>Semantic + agent</th><th>Hybrid + agent</th></tr></thead>
+        <tbody>
+          <tr><th>Faithfulness<small>the answer sticks to the sources</small></th><td>0.73</td><td class="hi">0.80</td></tr>
+          <tr><th>Context precision<small>the sources found are relevant</small></th><td>0.75</td><td class="hi">0.77</td></tr>
+          <tr><th>Context recall<small>all needed sources were found</small></th><td class="hi">0.85</td><td>0.75</td></tr>
+          <tr><th>Response relevancy<small>the answer fits the question</small></th><td class="hi">0.90</td><td class="hi">0.90</td></tr>
+        </tbody>
+      </table>
+      <p class="rg-cap">10 answers per variant · judge model: Qwen (a different model family)</p>
     </div>
   </div></div>
   <template class="nt">
-    <p>I also used two automatic judges as a second opinion, with a model from a different family.</p>
-    <p>The first, Ragas, found a mistake my own checks had missed: an answer that called a deleted item still open. I corrected that result to a fail.</p>
-    <p>But it also gave two identical answers completely different scores, because each run had retrieved different text, and it doesn't know our rules.</p>
-    <p>So I built a second judge with our four project rules, written down before running it. It agreed with my review on 18 of 20 answers, and it found a new weakness: the agent presents a target date as a promise.</p>
-    <p>Both judges help me find problems. Neither decides the release, and neither can see leaks or approvals. Those stay checked in code.</p>
+    <p>I also used Ragas, an AI judge, for a second opinion.</p>
+    <p>The scores go from 0 to 1. Higher is better.</p>
+    <p>Hybrid sticks to its sources better: 0.80. Semantic finds a few more sources. Both answer the question equally well.</p>
+    <p>Ragas helps me find problems. But it doesn't decide the release.</p>
   </template>
 </section>
 
