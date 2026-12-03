@@ -164,7 +164,8 @@ src/company_assistant/
 data/raw, data/database           fictional source exports and SQLite database
 data/evaluation/cases.json        evaluation cases
 tests/                            offline unit tests
-deliverables/                     product documents and presentation
+deliverables/                     product documents
+presentation/                     slide deck (web and PowerPoint)
 ```
 
 ## Deliverables
@@ -177,7 +178,8 @@ deliverables/                     product documents and presentation
 | [Evaluation report](deliverables/EVALUATION_REPORT.md) | Thresholds, results, failure analysis, release decision |
 | [Showcase](deliverables/SHOWCASE.md) | Evidence-based product summary |
 | [Demo script](deliverables/DEMO_SCRIPT.md) | Live demonstration flow and likely questions |
-| [Presentation](deliverables/presentation.html) | Interactive slide deck (open in a browser) |
+| [Presentation (web)](presentation/presentation.html) | Interactive slide deck (open in a browser) |
+| [Presentation (PowerPoint)](presentation/presentation.pptx) | Same 11 slides with speaker notes |
 
 ## Course context
 
