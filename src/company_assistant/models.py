@@ -1,5 +1,6 @@
 """Shared application contracts."""
 
+import uuid
 from datetime import datetime
 from typing import Literal
 
@@ -66,6 +67,7 @@ class Citation(BaseModel):
     source_type: str
     source_path: str
     occurred_at: datetime | None = None
+    url: str | None = None  # opens the original source when one exists (live GitHub)
 
 
 class ActionProposal(BaseModel):
@@ -77,14 +79,24 @@ class ActionProposal(BaseModel):
     payload: dict[str, str | int | float | bool | None]
     requested_by: str
     status: ActionStatus = "pending_approval"
+    expected_effect: str = ""
+    created_at: datetime | None = None
+    decided_by: str | None = None
+    outcome: str | None = None
 
 
 class Answer(BaseModel):
     """Interface-independent answer contract."""
 
+    answer_id: str = Field(default_factory=lambda: f"ANS-{uuid.uuid4().hex[:10]}")
     status: AnswerStatus
     text: str
     retrieval_mode: RetrievalMode = "lexical"
     citations: list[Citation] = Field(default_factory=list)
     trace: list[str] = Field(default_factory=list)
     action_proposal: ActionProposal | None = None
+    warnings: list[str] = Field(default_factory=list)
+    conversation_id: str | None = None
+    # IDs (no content) of every permitted source the tools returned: for
+    # evaluation and debugging of the retrieval layer.
+    evidence_ids: list[str] = Field(default_factory=list)

@@ -1,0 +1,30 @@
+# Secrets and local environments never enter the image.
+.env
+.env.*
+!.env.example
+.venv/
+.git/
+.claude/
+.vscode/
+.idea/
+
+# Generated or personal runtime data (mounted at runtime instead).
+data/index/
+data/feedback/
+data/generated/
+data/database/*.db-journal
+
+# Caches and editor files.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+
+# Not needed to run the product.
+assets/
+deliverables/
+tests/
+*.md
+!README.md
